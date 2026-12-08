@@ -19,11 +19,28 @@ if (env.useEmulators) {
 
 function loadServiceAccount() {
   if (env.firebaseServiceAccount) {
-    const trimmed = env.firebaseServiceAccount.trim();
+    let trimmed = env.firebaseServiceAccount.trim();
+    if (
+      (trimmed.startsWith("'") && trimmed.endsWith("'")) ||
+      (trimmed.startsWith('"') && trimmed.endsWith('"'))
+    ) {
+      trimmed = trimmed.slice(1, -1).trim();
+    }
     const jsonStr = trimmed.startsWith('{')
       ? trimmed
       : Buffer.from(trimmed, 'base64').toString('utf8');
-    return JSON.parse(jsonStr);
+    let parsed;
+    try {
+      parsed = JSON.parse(jsonStr);
+    } catch (err) {
+      throw new Error(
+        `Invalid FIREBASE_SERVICE_ACCOUNT JSON/Base64 in Vercel env: ${err.message}`
+      );
+    }
+    if (parsed && typeof parsed.private_key === 'string') {
+      parsed.private_key = parsed.private_key.replace(/\\n/g, '\n');
+    }
+    return parsed;
   }
 
   if (env.firebaseServiceAccountPath) {
@@ -37,6 +54,7 @@ function loadServiceAccount() {
 
   // Auto-detect downloaded *firebase-adminsdk*.json key in server/ or repo root
   for (const dir of [serverRoot, path.resolve(serverRoot, '..')]) {
+    if (!fs.existsSync(dir)) continue;
     const adminSdkFile = fs
       .readdirSync(dir)
       .find((name) => name.includes('firebase-adminsdk') && name.endsWith('.json'));
