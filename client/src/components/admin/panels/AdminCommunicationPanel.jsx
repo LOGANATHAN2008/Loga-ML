@@ -108,7 +108,7 @@ export default function AdminCommunicationPanel({
         setThreads(res.data);
         setSelectedThreadId((prev) => prev || res.data[0]?.id || '');
       })
-      .catch(() => {});
+      .catch(() => { });
 
     const q = query(collection(db, 'chatThreads'), orderBy('updatedAt', 'desc'), limit(60));
     const unsub = onSnapshot(
@@ -146,7 +146,7 @@ export default function AdminCommunicationPanel({
       (snap) => {
         setMessages(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
       },
-      () => {}
+      () => { }
     );
     return () => unsub();
   }, [selectedThreadId]);
@@ -310,7 +310,7 @@ export default function AdminCommunicationPanel({
         kind: 'Order',
         name: o.customerName || 'Client',
         contact: o.customerPhone || o.customerEmail || '',
-        summary: `${o.packageName || 'Package'} — ${formatINR(o.amountInr || 0)} (${o.paymentStatus})`,
+        summary: `${o.packageName || 'Package'} — ${formatINR(o.amountPaise ?? (o.amountInr ? o.amountInr * 100 : 0))} (${o.paymentStatus || o.status || 'pending'})`,
         ts: Date.parse(o.createdAt || '') || 0,
         badge: 'bg-amber-50 text-amber-800',
       })
@@ -322,8 +322,8 @@ export default function AdminCommunicationPanel({
         !needle
           ? true
           : [ev.name, ev.contact, ev.summary, ev.kind].some((v) =>
-              String(v || '').toLowerCase().includes(needle)
-            )
+            String(v || '').toLowerCase().includes(needle)
+          )
       )
       .sort((a, b) => b.ts - a.ts)
       .slice(0, 80);
@@ -355,11 +355,10 @@ export default function AdminCommunicationPanel({
               key={tab.id}
               type="button"
               onClick={() => setSubTab(tab.id)}
-              className={`rounded-btn px-3 py-2 text-xs font-semibold transition-colors ${
-                subTab === tab.id
+              className={`rounded-btn px-3 py-2 text-xs font-semibold transition-colors ${subTab === tab.id
                   ? 'bg-blue-600 text-white'
                   : 'border border-blue-200 bg-slate-50 text-slate-700 hover:bg-blue-50'
-              }`}
+                }`}
             >
               {tab.label}
             </button>
@@ -388,9 +387,8 @@ export default function AdminCommunicationPanel({
                       key={t.id}
                       type="button"
                       onClick={() => setSelectedThreadId(t.id)}
-                      className={`w-full text-left px-4 py-3 transition-colors ${
-                        active ? 'bg-blue-50' : 'hover:bg-slate-50'
-                      }`}
+                      className={`w-full text-left px-4 py-3 transition-colors ${active ? 'bg-blue-50' : 'hover:bg-slate-50'
+                        }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <p className="font-heading text-xs font-bold text-slate-900 truncate">
@@ -463,11 +461,10 @@ export default function AdminCommunicationPanel({
                           {m.createdAt ? formatIST(m.createdAt) : 'Now'}
                         </span>
                         <div
-                          className={`max-w-[78%] rounded-2xl px-3.5 py-2.5 text-xs ${
-                            isAdminMsg
+                          className={`max-w-[78%] rounded-2xl px-3.5 py-2.5 text-xs ${isAdminMsg
                               ? 'bg-blue-600 text-white'
                               : 'border border-blue-100 bg-white text-slate-800 shadow-sm'
-                          }`}
+                            }`}
                         >
                           {m.text && <p className="whitespace-pre-wrap">{m.text}</p>}
                           {m.audioUrl && (
@@ -505,11 +502,10 @@ export default function AdminCommunicationPanel({
                         type="button"
                         onClick={handleToggleVoiceRecord}
                         title={recording ? 'Stop & send voice note' : 'Record voice note (max 20s)'}
-                        className={`flex h-10 shrink-0 items-center gap-1.5 rounded-btn px-3 text-xs font-semibold ${
-                          recording
+                        className={`flex h-10 shrink-0 items-center gap-1.5 rounded-btn px-3 text-xs font-semibold ${recording
                             ? 'bg-red-600 text-white animate-pulse'
                             : 'border border-blue-200 bg-slate-50 text-slate-700 hover:bg-blue-50'
-                        }`}
+                          }`}
                       >
                         {recording ? <Square size={14} /> : <Mic size={15} />}
                         {recording && <span>{recordSeconds}s</span>}

@@ -10,16 +10,36 @@ export function formatINR(paise) {
   }).format(rupees);
 }
 
+function toValidDate(input) {
+  if (!input) return null;
+  if (input instanceof Date) return Number.isNaN(input.getTime()) ? null : input;
+  if (typeof input?.toDate === 'function') {
+    const d = input.toDate();
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+  if (typeof input === 'object' && ('_seconds' in input || 'seconds' in input)) {
+    const secs = Number(input._seconds ?? input.seconds);
+    const d = new Date(secs * 1000);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+  const d = new Date(input);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
 /**
- * Format a UTC ISO/datetime string in Asia/Kolkata (IST).
+ * Format a UTC ISO/datetime string or Firestore Timestamp in Asia/Kolkata (IST).
  */
 export function formatIST(utcInput, options = {}) {
-  if (!utcInput) return '';
-  const date = new Date(utcInput);
-  return new Intl.DateTimeFormat('en-IN', {
-    timeZone: 'Asia/Kolkata',
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    ...options,
-  }).format(date);
+  const date = toValidDate(utcInput);
+  if (!date) return '';
+  try {
+    return new Intl.DateTimeFormat('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      ...options,
+    }).format(date);
+  } catch {
+    return '';
+  }
 }
