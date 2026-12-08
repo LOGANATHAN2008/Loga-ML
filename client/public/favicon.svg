@@ -1,0 +1,44 @@
+<svg viewBox="0 0 116 108" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="lnBlueL" x1="16" y1="14" x2="72" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00C6FF" />
+      <stop offset="100%" stop-color="#0052FF" />
+    </linearGradient>
+    <linearGradient id="lnBlueDiag" x1="40" y1="22" x2="96" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00BFFF" />
+      <stop offset="100%" stop-color="#004CE6" />
+    </linearGradient>
+    <linearGradient id="lnSilverRight" x1="80" y1="16" x2="96" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#DCE7F7" />
+    </linearGradient>
+  </defs>
+
+  <!-- Right pillar behind diagonal -->
+  <path
+    d="M80 28 L96 15 V86 C96 90 91 93 87 90 L80 82 Z"
+    fill="url(#lnSilverRight)"
+    stroke="#94A3B8"
+    stroke-width="1"
+    stroke-linejoin="round"
+  />
+
+  <!-- Left L shape -->
+  <path
+    d="M16 25 L31 14 V70 C31 74 34 76 38 76 H66 L76 92 H28 C20 92 16 87 16 79 V25 Z"
+    fill="url(#lnBlueL)"
+  />
+
+  <!-- Diagonal N ribbon -->
+  <path
+    d="M42 23 C45 20 51 20 55 24 L94 64 C96 66 96 70 96 74 V86 L43 35 C39 31 39 26 42 23 Z"
+    fill="url(#lnBlueDiag)"
+  />
+
+  <!-- Code symbol </> -->
+  <g stroke="#00B8FF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="42,46 35,53 42,60" />
+    <line x1="51" y1="44" x2="46" y2="62" />
+    <polyline points="55,46 62,53 55,60" />
+  </g>
+</svg>

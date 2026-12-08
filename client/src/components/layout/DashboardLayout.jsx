@@ -1,0 +1,236 @@
+import {
+  Calendar,
+  CreditCard,
+  FolderKanban,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Package,
+  User,
+  X,
+} from 'lucide-react';
+import { useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { SITE } from '../../config/site';
+import { useAuth } from '../../context/AuthContext';
+import { usePageMeta } from '../../hooks/usePageMeta';
+import BrandLogo, { BrandMark } from '../ui/BrandLogo';
+import NotificationBell from '../ui/NotificationBell';
+import UserAvatar from '../ui/UserAvatar';
+
+const CUSTOMER_NAV = [
+  { label: 'Overview', to: '/dashboard', icon: LayoutDashboard, end: true },
+  { label: 'Bookings', to: '/dashboard/bookings', icon: Calendar },
+  { label: 'Orders', to: '/dashboard/orders', icon: Package },
+  { label: 'Payments', to: '/dashboard/payments', icon: CreditCard },
+  { label: 'Profile', to: '/dashboard/profile', icon: User },
+];
+
+export default function DashboardLayout({ title = 'Dashboard', navItems = null, children }) {
+  const { firebaseUser, profile, role, logout } = useAuth();
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+
+  usePageMeta({
+    title,
+    canonicalPath: pathname,
+    robots: 'noindex,nofollow',
+  });
+
+  const items =
+    navItems ||
+    (role === 'admin'
+      ? [{ label: 'Admin Console', to: '/admin', icon: LayoutDashboard, end: true }]
+      : role === 'developer'
+        ? [{ label: 'Developer Workspace', to: '/developer', icon: FolderKanban, end: true }]
+        : CUSTOMER_NAV);
+
+  const displayName =
+    profile?.name || firebaseUser?.displayName || firebaseUser?.email?.split('@')[0] || 'Account';
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/');
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex">
+      {/* Desktop Sidebar */}
+      <aside
+        className={`hidden md:flex flex-col border-r border-blue-100 bg-white transition-all duration-200 ${
+          collapsed ? 'w-20' : 'w-64'
+        }`}
+      >
+        <div className="flex h-16 items-center justify-between border-b border-blue-100 px-4">
+          {!collapsed ? (
+            <Link to="/" aria-label="Home">
+              <BrandLogo size="sm" subtitle="" />
+            </Link>
+          ) : (
+            <Link to="/" aria-label="Home">
+              <BrandMark className="h-8 w-8" />
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={() => setCollapsed((c) => !c)}
+            aria-label="Toggle sidebar"
+            className="flex h-10 w-10 items-center justify-center rounded-lg border border-blue-200 text-blue-600 hover:bg-blue-50"
+          >
+            <Menu size={18} />
+          </button>
+        </div>
+
+        <nav className="flex-1 space-y-1.5 p-3" aria-label="Dashboard navigation">
+          {items.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  `flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${
+                    isActive
+                      ? 'border border-blue-200 bg-blue-50 text-blue-700 font-semibold'
+                      : 'text-slate-600 hover:bg-blue-50/60 hover:text-slate-900'
+                  }`
+                }
+              >
+                <Icon size={18} className="shrink-0 text-blue-600" />
+                {!collapsed && <span>{item.label}</span>}
+              </NavLink>
+            );
+          })}
+        </nav>
+
+        <div className="border-t border-blue-100 p-3">
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3.5 text-sm font-medium text-slate-600 hover:bg-red-50 hover:text-red-600"
+          >
+            <LogOut size={18} className="shrink-0" />
+            {!collapsed && <span>Sign Out</span>}
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col min-w-0 pb-20 md:pb-0">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-blue-100 bg-white/95 px-4 sm:px-6 backdrop-blur-md">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open menu"
+              className="flex h-10 w-10 items-center justify-center rounded-lg border border-blue-200 text-blue-600 md:hidden"
+            >
+              <Menu size={18} />
+            </button>
+            <h1 className="font-heading text-lg font-bold text-slate-900 truncate">{title}</h1>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <Link
+              to="/"
+              className="hidden sm:inline-flex text-xs font-medium text-slate-600 hover:text-blue-600"
+            >
+              Public Site
+            </Link>
+            <NotificationBell />
+            <Link
+              to={role === 'customer' ? '/dashboard/profile' : '#'}
+              className="flex items-center gap-2.5 rounded-full border border-blue-200 bg-white py-1 pl-1 pr-3"
+            >
+              <UserAvatar
+                profile={profile}
+                firebaseUser={firebaseUser}
+                size={32}
+                className="h-8 w-8"
+              />
+              <span className="hidden sm:inline text-xs font-medium text-slate-900 max-w-[160px] truncate">
+                {displayName}
+              </span>
+            </Link>
+          </div>
+        </header>
+
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">{children}</main>
+      </div>
+
+      {/* Mobile Drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm md:hidden">
+          <div className="h-full w-64 border-r border-blue-100 bg-white p-4 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between border-b border-blue-100 pb-3 mb-4">
+                <BrandLogo size="sm" subtitle="" />
+                <button
+                  type="button"
+                  onClick={() => setMobileOpen(false)}
+                  aria-label="Close menu"
+                  className="flex h-10 w-10 items-center justify-center rounded-lg border border-blue-200 text-blue-600"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+              <nav className="space-y-1.5">
+                {items.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end={item.end}
+                      onClick={() => setMobileOpen(false)}
+                      className="flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 text-sm font-medium text-slate-600 hover:bg-blue-50 hover:text-blue-700"
+                    >
+                      <Icon size={18} className="text-blue-600" />
+                      <span>{item.label}</span>
+                    </NavLink>
+                  );
+                })}
+              </nav>
+            </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 text-sm font-medium text-red-600"
+            >
+              <LogOut size={18} />
+              <span>Sign Out</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Bottom Tab Bar */}
+      <nav
+        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-blue-100 bg-white/95 backdrop-blur md:hidden"
+        aria-label="Mobile dashboard bar"
+      >
+        {items.slice(0, 5).map((item) => {
+          const Icon = item.icon;
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) =>
+                `flex flex-1 flex-col items-center justify-center py-2 text-[10px] ${
+                  isActive ? 'text-blue-600 font-semibold' : 'text-slate-500'
+                }`
+              }
+            >
+              <Icon size={18} />
+              <span className="mt-0.5 truncate max-w-[60px]">{item.label}</span>
+            </NavLink>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}

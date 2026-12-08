@@ -1,0 +1,17 @@
+{
+  "name": "Loga ML",
+  "short_name": "Loga ML",
+  "description": "Custom websites, consultations, transparent INR packages, and live project tracking by Loganathan M.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#2563EB",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

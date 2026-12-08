@@ -1,0 +1,276 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function role() {
+      return request.auth.token.role;
+    }
+
+    function isAdmin() {
+      return signedIn() && role() == 'admin';
+    }
+
+    function adminRole() {
+      return request.auth.token.adminRole != null
+        ? request.auth.token.adminRole
+        : (exists(/databases/$(database)/documents/users/$(request.auth.uid))
+            ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('adminRole', 'owner')
+            : 'owner');
+    }
+
+    function isAdminOwner() {
+      return isAdmin() && adminRole() == 'owner';
+    }
+
+    function isAdminManagerOrOwner() {
+      return isAdmin() && (adminRole() in ['owner', 'manager']);
+    }
+
+    function isDev() {
+      return signedIn() && role() == 'developer';
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function projectDoc(projectId) {
+      return get(/databases/$(database)/documents/projects/$(projectId)).data;
+    }
+
+    // Public catalog collections (read by anyone, written only by admin)
+    match /services/{slug} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /packages/{slug} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /faqs/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /portfolio/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /settings/availability {
+      allow read: if true;
+      allow write: if isAdminManagerOrOwner();
+    }
+
+    match /settings/{docId} {
+      allow read: if docId in [
+        'site',
+        'theme',
+        'home',
+        'navigation',
+        'seo',
+        'booking',
+        'features',
+        'announcement',
+        'legal',
+        'i18n',
+        'projectStages',
+        'offers',
+        'festivals'
+      ] || (docId in ['payments', 'integrations'] && isAdminOwner())
+        || (docId in ['invoice', 'emails'] && isAdminManagerOrOwner())
+        || (docId == 'notifications' && isAdmin());
+
+      allow write: if (docId in [
+        'site',
+        'theme',
+        'home',
+        'navigation',
+        'seo',
+        'booking',
+        'features',
+        'announcement',
+        'legal',
+        'i18n',
+        'projectStages',
+        'offers',
+        'festivals'
+      ] && isAdminManagerOrOwner());
+
+      match /history/{historyId} {
+        allow read: if isAdminManagerOrOwner();
+        allow write: if false;
+      }
+    }
+
+    match /auditLogs/{logId} {
+      allow read: if isAdminManagerOrOwner();
+      allow write: if false;
+    }
+
+    // Reviews: public read when approved; customer creates only on own completed project
+    match /reviews/{id} {
+      allow read: if resource.data.isApproved == true
+        || isAdmin()
+        || (signedIn() && resource.data.userId == request.auth.uid);
+
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.isApproved == false
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && request.resource.data.comment is string
+        && request.resource.data.comment.size() > 0
+        && request.resource.data.comment.size() <= 2000
+        && request.resource.data.projectId is string
+        && projectDoc(request.resource.data.projectId).customerId == request.auth.uid
+        && projectDoc(request.resource.data.projectId).stage == 'completed';
+
+      allow update, delete: if isAdmin();
+    }
+
+    // Users: owner reads; owner updates profile fields only (never role, referralCode, isActive)
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'name',
+          'phone',
+          'company',
+          'websiteOrInstagram',
+          'avatarUrl',
+          'avatarPublicId',
+          'legal',
+          'updatedAt'
+        ])
+      );
+    }
+
+    // Server-managed collections (Admin SDK only for writes)
+    match /slots/{slotId} {
+      allow read, write: if false;
+    }
+
+    match /bookings/{bookingId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /coupons/{code} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /orders/{orderCode} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /invoices/{invoiceNumber} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /payments/{razorpayOrderId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /referrals/{id} {
+      allow read: if isAdmin()
+        || (signedIn() && (resource.data.referrerId == request.auth.uid || resource.data.referredUserId == request.auth.uid));
+      allow write: if false;
+    }
+
+    // Projects and subcollections
+    match /projects/{projectId} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid in resource.data.members);
+      allow create, delete: if false;
+      allow update: if isAdmin() || (
+        isDev()
+        && resource.data.developerId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'stage',
+          'progress',
+          'stageDates',
+          'liveUrl',
+          'deliveredAt'
+        ])
+      );
+
+      match /updates/{updateId} {
+        allow read: if isAdmin() || (signedIn() && request.auth.uid in projectDoc(projectId).members);
+        allow create: if isAdmin() || (isDev() && projectDoc(projectId).developerId == request.auth.uid);
+        allow update, delete: if isAdmin();
+      }
+
+      match /files/{fileId} {
+        allow read: if isAdmin() || (signedIn() && request.auth.uid in projectDoc(projectId).members);
+        allow create: if isAdmin() || (isDev() && projectDoc(projectId).developerId == request.auth.uid);
+        allow update, delete: if isAdmin();
+      }
+
+      match /messages/{messageId} {
+        allow read: if isAdmin() || (signedIn() && request.auth.uid in projectDoc(projectId).members);
+        allow create: if (isAdmin() || (signedIn() && request.auth.uid in projectDoc(projectId).members))
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.body is string
+          && request.resource.data.body.size() > 0
+          && request.resource.data.body.size() <= 2000;
+        allow update, delete: if false;
+      }
+    }
+
+    // Notifications: owner/admin reads, marks isRead, or deletes; server creates
+    match /notifications/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow update: if isAdmin() || (signedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead']));
+      allow delete: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create: if false;
+    }
+
+    // Live customer support chat threads & voice notes
+    match /chatThreads/{threadId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create, update: if isAdmin() || (signedIn() && threadId == request.auth.uid);
+      match /messages/{msgId} {
+        allow read: if isAdmin() || (signedIn() && threadId == request.auth.uid);
+        allow create: if isAdmin() || (signedIn() && threadId == request.auth.uid);
+      }
+    }
+
+    // Saved Ad Generator assets history
+    match /advertisements/{adId} {
+      allow read, write: if isAdminManagerOrOwner();
+    }
+
+    // Public contact form submissions
+    match /contactMessages/{id} {
+      allow create: if request.resource.data.keys().hasAll(['name', 'email', 'phone', 'message'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.email is string
+        && request.resource.data.phone is string
+        && request.resource.data.message is string
+        && request.resource.data.message.size() >= 10
+        && request.resource.data.message.size() <= 3000;
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

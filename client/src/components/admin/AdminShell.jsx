@@ -1,0 +1,609 @@
+import {
+  Activity,
+  BarChart3,
+  Bell,
+  Briefcase,
+  Calendar,
+  ChevronRight,
+  CreditCard,
+  ExternalLink,
+  FileText,
+  FolderKanban,
+  HelpCircle,
+  Image,
+  KeyRound,
+  LogOut,
+  Megaphone,
+  Menu,
+  MessageCircle,
+  MessageSquare,
+  Navigation,
+  Package,
+  Palette,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Percent,
+  Search,
+  Settings,
+  Shield,
+  Sparkles,
+  Users,
+  Wallet,
+  X,
+} from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { useSettings } from '../../context/SettingsContext';
+import { usePageMeta } from '../../hooks/usePageMeta';
+import BrandLogo, { BrandMark } from '../ui/BrandLogo';
+import NotificationBell from '../ui/NotificationBell';
+import UserAvatar from '../ui/UserAvatar';
+
+export const ADMIN_NAV_GROUPS = [
+  {
+    group: 'Overview',
+    items: [
+      { id: 'analytics', label: 'Dashboard', icon: BarChart3, roles: ['owner', 'manager', 'support'] },
+    ],
+  },
+  {
+    group: 'Operations',
+    items: [
+      { id: 'bookings', label: 'Bookings & Slots', icon: Calendar, roles: ['owner', 'manager', 'support'] },
+      { id: 'inquiries', label: 'Contact Inquiries', icon: MessageSquare, roles: ['owner', 'manager', 'support'] },
+      { id: 'communication', label: 'Client Inbox & Voice', icon: MessageCircle, roles: ['owner', 'manager', 'support'] },
+      { id: 'projects', label: 'Projects', icon: FolderKanban, roles: ['owner', 'manager', 'support'] },
+      { id: 'payments', label: 'Payments & Razorpay', icon: Wallet, roles: ['owner', 'manager', 'support'] },
+      { id: 'orders', label: 'Orders & Reports', icon: CreditCard, roles: ['owner', 'manager', 'support'] },
+      { id: 'invoices', label: 'Invoices', icon: FileText, roles: ['owner', 'manager', 'support'] },
+      { id: 'users', label: 'Users & Team', icon: Users, roles: ['owner', 'manager', 'support'] },
+    ],
+  },
+  {
+    group: 'Marketing & Content',
+    items: [
+      { id: 'packages', label: 'Package Manager', icon: Package, roles: ['owner', 'manager', 'support'] },
+      { id: 'offers', label: 'Pricing & Offers', icon: Percent, roles: ['owner', 'manager'] },
+      { id: 'settings_announcement', label: 'Announcement Bar', icon: Megaphone, roles: ['owner', 'manager'] },
+      { id: 'festivals', label: 'Festival Theme Manager', icon: Sparkles, roles: ['owner', 'manager'] },
+      { id: 'ad_generator', label: 'Ad Generator', icon: Image, roles: ['owner', 'manager', 'support'] },
+      { id: 'reviews', label: 'Reviews & Coupons', icon: Briefcase, roles: ['owner', 'manager', 'support'] },
+    ],
+  },
+  {
+    group: 'Insights',
+    items: [
+      { id: 'audit_logs', label: 'Audit Log', icon: Activity, roles: ['owner', 'manager'] },
+    ],
+  },
+  {
+    group: 'Settings',
+    items: [
+      { id: 'settings_site', label: 'Site & Brand', icon: Settings, roles: ['owner', 'manager'] },
+      { id: 'settings_theme', label: 'Theme & Colors', icon: Palette, roles: ['owner', 'manager'] },
+      { id: 'settings_navigation', label: 'Navbar & Footer', icon: Navigation, roles: ['owner', 'manager'] },
+      { id: 'notifications', label: 'Notifications & Alerts', icon: Bell, roles: ['owner', 'manager', 'support'] },
+      { id: 'settings_integrations', label: 'Integrations', icon: KeyRound, roles: ['owner'] },
+    ],
+  },
+];
+
+export function canAccessAdminSection(adminRole, sectionId) {
+  const effective = adminRole || 'owner';
+  for (const grp of ADMIN_NAV_GROUPS) {
+    const found = grp.items.find((i) => i.id === sectionId);
+    if (found) return found.roles.includes(effective);
+  }
+  return false;
+}
+
+export default function AdminShell({
+  activeTab,
+  onSelectTab,
+  unreadBookingsCount = 0,
+  bookingsCount = 0,
+  unreadInquiriesCount = 0,
+  inquiriesCount = 0,
+  searchableRecords = { bookings: [], inquiries: [], orders: [], projects: [], users: [] },
+  children,
+}) {
+  const { firebaseUser, profile, adminRole, logout } = useAuth();
+  const site = useSettings('site');
+  const navigate = useNavigate();
+
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [globalQuery, setGlobalQuery] = useState('');
+
+  const effectiveAdminRole = adminRole || 'owner';
+
+  const currentMeta = useMemo(() => {
+    for (const grp of ADMIN_NAV_GROUPS) {
+      const found = grp.items.find((i) => i.id === activeTab);
+      if (found) return { group: grp.group, label: found.label };
+    }
+    return { group: 'Overview', label: 'Admin Console' };
+  }, [activeTab]);
+
+  usePageMeta({
+    title: `${currentMeta.label} — Admin Console`,
+    canonicalPath: '/admin',
+    robots: 'noindex,nofollow',
+  });
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      } else if (
+        e.key === '?' &&
+        !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)
+      ) {
+        e.preventDefault();
+        setShortcutsOpen((prev) => !prev);
+      } else if (e.key === 'Escape') {
+        setSearchOpen(false);
+        setShortcutsOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const visibleGroups = useMemo(
+    () =>
+      ADMIN_NAV_GROUPS.map((grp) => ({
+        ...grp,
+        items: grp.items.filter((item) => item.roles.includes(effectiveAdminRole)),
+      })).filter((grp) => grp.items.length > 0),
+    [effectiveAdminRole]
+  );
+
+  const searchResults = useMemo(() => {
+    const q = globalQuery.trim().toLowerCase();
+    if (!q) return [];
+    const results = [];
+
+    visibleGroups.forEach((grp) => {
+      grp.items.forEach((item) => {
+        if (item.label.toLowerCase().includes(q) || grp.group.toLowerCase().includes(q)) {
+          results.push({
+            type: 'Admin Page',
+            title: item.label,
+            sub: grp.group,
+            onPick: () => onSelectTab(item.id),
+          });
+        }
+      });
+    });
+
+    (searchableRecords.bookings || []).forEach((b) => {
+      if (
+        b.id?.toLowerCase().includes(q) ||
+        b.name?.toLowerCase().includes(q) ||
+        b.email?.toLowerCase().includes(q)
+      ) {
+        results.push({
+          type: 'Booking',
+          title: `${b.name} (${b.id})`,
+          sub: b.websiteType,
+          onPick: () => onSelectTab('bookings'),
+        });
+      }
+    });
+
+    (searchableRecords.inquiries || []).forEach((inq) => {
+      if (
+        inq.name?.toLowerCase().includes(q) ||
+        inq.email?.toLowerCase().includes(q) ||
+        inq.phone?.toLowerCase().includes(q)
+      ) {
+        results.push({
+          type: 'Inquiry',
+          title: inq.name || inq.email,
+          sub: `${inq.phone || ''} • ${String(inq.message || '').slice(0, 48)}`,
+          onPick: () => onSelectTab('inquiries'),
+        });
+      }
+    });
+
+    (searchableRecords.orders || []).forEach((o) => {
+      if (o.id?.toLowerCase().includes(q) || o.customerName?.toLowerCase().includes(q)) {
+        results.push({
+          type: 'Order',
+          title: `${o.id} — ${o.customerName}`,
+          sub: o.packageName,
+          onPick: () => onSelectTab('orders'),
+        });
+      }
+    });
+
+    (searchableRecords.projects || []).forEach((p) => {
+      if (p.title?.toLowerCase().includes(q) || p.customerName?.toLowerCase().includes(q)) {
+        results.push({
+          type: 'Project',
+          title: p.title,
+          sub: `${p.customerName} • ${p.stage}`,
+          onPick: () => onSelectTab('projects'),
+        });
+      }
+    });
+
+    (searchableRecords.users || []).forEach((u) => {
+      if (u.name?.toLowerCase().includes(q) || u.email?.toLowerCase().includes(q)) {
+        results.push({
+          type: 'User',
+          title: u.name || u.email,
+          sub: `${u.email} (${u.role})`,
+          onPick: () => onSelectTab('users'),
+        });
+      }
+    });
+
+    return results.slice(0, 12);
+  }, [globalQuery, visibleGroups, searchableRecords, onSelectTab]);
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/');
+  };
+
+  const displayName =
+    profile?.name || firebaseUser?.displayName || firebaseUser?.email?.split('@')[0] || 'Admin';
+
+  const renderSidebarLinks = (isMobile = false) => (
+    <div className="flex-1 overflow-y-auto space-y-5 p-3">
+      {visibleGroups.map((grp) => (
+        <div key={grp.group}>
+          {(!collapsed || isMobile) && (
+            <p className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
+              {grp.group}
+            </p>
+          )}
+          <div className="space-y-1">
+            {grp.items.map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    onSelectTab(item.id);
+                    if (isMobile) setMobileOpen(false);
+                  }}
+                  title={collapsed && !isMobile ? item.label : undefined}
+                  className={`flex min-h-[42px] w-full items-center justify-between gap-2 rounded-btn px-3 text-xs font-medium transition-colors ${
+                    active
+                      ? 'bg-blue-600 text-white font-semibold shadow-sm'
+                      : 'text-slate-700 hover:bg-blue-50 hover:text-blue-700'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Icon size={16} className="shrink-0" />
+                    {(!collapsed || isMobile) && <span className="truncate">{item.label}</span>}
+                  </span>
+
+                  {(!collapsed || isMobile) && item.id === 'bookings' && (
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        unreadBookingsCount > 0
+                          ? 'bg-emerald-500 text-white animate-pulse'
+                          : active
+                            ? 'bg-white/20 text-white'
+                            : 'bg-blue-50 text-blue-700'
+                      }`}
+                    >
+                      {unreadBookingsCount > 0 ? `+${unreadBookingsCount}` : bookingsCount}
+                    </span>
+                  )}
+
+                  {(!collapsed || isMobile) && item.id === 'inquiries' && (
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        unreadInquiriesCount > 0
+                          ? 'bg-emerald-500 text-white animate-pulse'
+                          : active
+                            ? 'bg-white/20 text-white'
+                            : 'bg-blue-50 text-blue-700'
+                      }`}
+                    >
+                      {unreadInquiriesCount > 0 ? `+${unreadInquiriesCount}` : inquiriesCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
+  return (
+    <div data-admin-shell="true" className="min-h-screen bg-slate-50 text-slate-900 flex">
+      {/* Desktop Sidebar */}
+      <aside
+        className={`hidden md:flex flex-col border-r border-blue-100 bg-white transition-all duration-200 ${
+          collapsed ? 'w-20' : 'w-64'
+        }`}
+      >
+        <div className="flex h-16 items-center justify-between border-b border-blue-100 px-3.5">
+          {!collapsed ? (
+            <Link to="/" aria-label="Home">
+              <BrandLogo size="sm" subtitle="ADMIN STUDIO" />
+            </Link>
+          ) : (
+            <Link to="/" aria-label="Home" className="mx-auto">
+              <BrandMark className="h-8 w-8" />
+            </Link>
+          )}
+          {!collapsed && (
+            <button
+              type="button"
+              onClick={() => setCollapsed(true)}
+              aria-label="Collapse sidebar"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-blue-100 text-slate-500 hover:bg-blue-50 hover:text-blue-600"
+            >
+              <PanelLeftClose size={16} />
+            </button>
+          )}
+        </div>
+
+        {collapsed && (
+          <div className="p-2 flex justify-center border-b border-blue-100">
+            <button
+              type="button"
+              onClick={() => setCollapsed(false)}
+              aria-label="Expand sidebar"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-blue-100 text-slate-500 hover:bg-blue-50 hover:text-blue-600"
+            >
+              <PanelLeftOpen size={16} />
+            </button>
+          </div>
+        )}
+
+        {renderSidebarLinks(false)}
+
+        <div className="border-t border-blue-100 p-3 space-y-2">
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex min-h-[40px] w-full items-center gap-2.5 rounded-btn px-3 text-xs font-medium text-red-600 hover:bg-red-50"
+          >
+            <LogOut size={16} className="shrink-0" />
+            {!collapsed && <span>Logout</span>}
+          </button>
+        </div>
+      </aside>
+
+      {/* Mobile Drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 flex md:hidden">
+          <div
+            className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm"
+            onClick={() => setMobileOpen(false)}
+          />
+          <aside className="relative z-10 flex w-72 flex-col bg-white border-r border-blue-200">
+            <div className="flex h-16 items-center justify-between border-b border-blue-100 px-4">
+              <BrandLogo size="sm" subtitle="ADMIN STUDIO" />
+              <button
+                type="button"
+                onClick={() => setMobileOpen(false)}
+                aria-label="Close sidebar"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-blue-200 text-blue-600"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            {renderSidebarLinks(true)}
+            <div className="border-t border-blue-100 p-3">
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex min-h-[42px] w-full items-center gap-2 rounded-btn px-3 text-xs font-semibold text-red-600 hover:bg-red-50"
+              >
+                <LogOut size={16} />
+                <span>Logout</span>
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* Main Column */}
+      <div className="flex flex-1 flex-col min-w-0">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-blue-100 bg-white/95 px-4 sm:px-6 backdrop-blur">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open admin menu"
+              className="flex h-10 w-10 items-center justify-center rounded-btn border border-blue-200 bg-white text-blue-600 md:hidden"
+            >
+              <Menu size={18} />
+            </button>
+
+            <div className="min-w-0">
+              <div className="hidden sm:flex items-center gap-1 text-[11px] text-slate-500">
+                <span>Admin</span>
+                <ChevronRight size={12} />
+                <span>{currentMeta.group}</span>
+                <ChevronRight size={12} />
+                <span className="font-semibold text-blue-700">{currentMeta.label}</span>
+              </div>
+              <h1 className="font-heading text-base sm:text-lg font-bold text-slate-900 truncate">
+                {currentMeta.label}
+              </h1>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              className="inline-flex min-h-[38px] items-center gap-2 rounded-btn border border-blue-200 bg-slate-50 px-3 text-xs text-slate-600 hover:border-blue-400 hover:bg-white"
+            >
+              <Search size={14} className="text-blue-600" />
+              <span className="hidden sm:inline">Quick search...</span>
+              <kbd className="hidden lg:inline rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px]">
+                Ctrl K
+              </kbd>
+            </button>
+
+            <a
+              href="/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden sm:inline-flex min-h-[38px] items-center gap-1.5 rounded-btn border border-blue-200 bg-white px-3 text-xs font-semibold text-blue-700 hover:bg-blue-50"
+            >
+              <ExternalLink size={14} />
+              <span>View site</span>
+            </a>
+
+            <button
+              type="button"
+              onClick={() => setShortcutsOpen(true)}
+              aria-label="Keyboard shortcuts"
+              className="hidden sm:flex h-9 w-9 items-center justify-center rounded-btn border border-blue-200 bg-white text-slate-600 hover:text-blue-600"
+            >
+              <HelpCircle size={16} />
+            </button>
+
+            <NotificationBell />
+
+            <Link
+              to="/dashboard/profile"
+              className="flex items-center gap-2.5 rounded-full border border-blue-200 bg-white py-1 pl-1 pr-3 text-xs hover:border-blue-400"
+            >
+              <UserAvatar
+                profile={profile}
+                firebaseUser={firebaseUser}
+                size={32}
+                className="h-8 w-8"
+              />
+              <span className="hidden lg:flex flex-col leading-tight text-left">
+                <span className="font-semibold text-slate-900 truncate max-w-[140px]">
+                  {displayName}
+                </span>
+                <span className="text-[10px] font-bold uppercase text-blue-600">
+                  {effectiveAdminRole}
+                </span>
+              </span>
+            </Link>
+          </div>
+        </header>
+
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+          {children}
+        </main>
+      </div>
+
+      {/* Global Search Modal (Ctrl/Cmd+K) */}
+      {searchOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/50 p-4 pt-20 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-lg rounded-2xl border border-blue-200 bg-white shadow-2xl overflow-hidden">
+            <div className="flex items-center gap-2.5 border-b border-blue-100 px-4 py-3">
+              <Search size={18} className="text-blue-600" />
+              <input
+                autoFocus
+                type="search"
+                value={globalQuery}
+                onChange={(e) => setGlobalQuery(e.target.value)}
+                placeholder="Jump to admin screen, booking, order, project, or client..."
+                className="flex-1 text-sm text-slate-900 focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setSearchOpen(false)}
+                className="rounded p-1 text-slate-400 hover:text-slate-700"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div className="max-h-80 overflow-y-auto p-2 space-y-1">
+              {!globalQuery.trim() ? (
+                <p className="p-4 text-center text-xs text-slate-500">
+                  Type to search across {site?.brand || 'Loga ML'} bookings, orders, clients, or settings pages.
+                </p>
+              ) : searchResults.length === 0 ? (
+                <p className="p-4 text-center text-xs text-slate-500">No matches found.</p>
+              ) : (
+                searchResults.map((r, idx) => (
+                  <button
+                    key={`${r.type}-${idx}`}
+                    type="button"
+                    onClick={() => {
+                      r.onPick();
+                      setSearchOpen(false);
+                      setGlobalQuery('');
+                    }}
+                    className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs hover:bg-blue-50"
+                  >
+                    <div>
+                      <p className="font-semibold text-slate-900">{r.title}</p>
+                      <p className="text-[11px] text-slate-500">{r.sub}</p>
+                    </div>
+                    <span className="rounded bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-800">
+                      {r.type}
+                    </span>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Keyboard Shortcuts Modal (?) */}
+      {shortcutsOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-sm rounded-2xl border border-blue-200 bg-white p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-heading text-base font-bold text-slate-900 flex items-center gap-2">
+                <Shield size={16} className="text-blue-600" />
+                <span>Admin Shortcuts &amp; Role</span>
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShortcutsOpen(false)}
+                className="rounded p-1 text-slate-400 hover:text-slate-700"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <ul className="space-y-2 text-xs text-slate-600">
+              <li className="flex justify-between">
+                <span>Global search</span>
+                <kbd className="rounded border px-2 py-0.5 font-mono text-[11px]">Ctrl / Cmd + K</kbd>
+              </li>
+              <li className="flex justify-between">
+                <span>Shortcuts help</span>
+                <kbd className="rounded border px-2 py-0.5 font-mono text-[11px]">?</kbd>
+              </li>
+              <li className="flex justify-between">
+                <span>Close modal</span>
+                <kbd className="rounded border px-2 py-0.5 font-mono text-[11px]">Esc</kbd>
+              </li>
+            </ul>
+            <p className="rounded-xl border border-blue-100 bg-blue-50/70 p-3 text-[11px] text-blue-900">
+              Current Admin Role: <strong className="uppercase">{effectiveAdminRole}</strong>
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

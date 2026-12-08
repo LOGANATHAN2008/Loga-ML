@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /admin
+Disallow: /developer
+Disallow: /checkout
+Disallow: /book/success
+
+Sitemap: https://book.loganathanm.in/sitemap.xml

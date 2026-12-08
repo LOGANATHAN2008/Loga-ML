@@ -1,0 +1,20 @@
+{
+  "name": "loga-ml",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Loga ML by Loganathan M - Firestore + Firebase Auth + Cloudinary stack",
+  "scripts": {
+    "install:all": "npm install && npm --prefix server install && npm --prefix client install",
+    "dev": "concurrently -k -n EMULATORS,SERVER,CLIENT -c yellow,cyan,green \"firebase emulators:start --only auth,firestore\" \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "dev:app": "concurrently -k -n SERVER,CLIENT -c cyan,green \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build:client": "npm --prefix client run build",
+    "seed": "npm --prefix server run seed",
+    "make-admin": "npm --prefix server run make-admin --",
+    "test:rules": "firebase emulators:exec --only firestore \"npm --prefix server run test:rules\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}
