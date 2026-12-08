@@ -22,6 +22,7 @@ import { fetchPublicChatMessages, sendPublicChatMessage } from '../../services/a
 import { formatIST } from '../../utils/format';
 import { startVoiceRecording } from '../../utils/voiceRecorder';
 import { BrandMark } from './BrandLogo';
+import LinkifiedText from './LinkifiedText';
 
 const STORAGE_KEY = 'loga_ml_chatbot_v1';
 const LIVE_THREAD_STORAGE_KEY = 'loga_ml_live_thread_v1';
@@ -414,7 +415,7 @@ export default function SupportChatbot() {
                             : 'rounded-tr-sm bg-blue-600 text-white'
                         }`}
                       >
-                        {m.text && <p className="whitespace-pre-wrap break-words">{m.text}</p>}
+                        {m.text && <LinkifiedText text={m.text} onBlueBubble={!isAdminMsg} />}
                         {m.audioUrl && (
                           <audio controls src={m.audioUrl} className="mt-1.5 h-8 max-w-[210px]" />
                         )}

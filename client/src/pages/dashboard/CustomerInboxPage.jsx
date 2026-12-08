@@ -19,6 +19,7 @@ import { useSettings } from '../../context/SettingsContext';
 import { fetchPublicChatMessages, sendPublicChatMessage } from '../../services/api';
 import { formatIST } from '../../utils/format';
 import { startVoiceRecording } from '../../utils/voiceRecorder';
+import LinkifiedText from '../../components/ui/LinkifiedText';
 
 export default function CustomerInboxPage() {
   const { firebaseUser, profile, getToken } = useAuth();
@@ -44,7 +45,7 @@ export default function CustomerInboxPage() {
       .then((res) => {
         if (active && Array.isArray(res?.data)) setMessages(res.data);
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => {
         if (active) setLoading(false);
       });
@@ -213,13 +214,12 @@ export default function CustomerInboxPage() {
                       {m.createdAt ? formatIST(m.createdAt) || 'Just now' : 'Just now'}
                     </span>
                     <div
-                      className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm shadow-sm ${
-                        isAdminReply
+                      className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm shadow-sm ${isAdminReply
                           ? 'rounded-tl-sm border border-blue-100 bg-white text-slate-800'
                           : 'rounded-tr-sm bg-blue-600 text-white'
-                      }`}
+                        }`}
                     >
-                      {m.text && <p className="whitespace-pre-wrap break-words">{m.text}</p>}
+                      {m.text && <LinkifiedText text={m.text} onBlueBubble={!isAdminReply} />}
                       {m.audioUrl && (
                         <audio controls src={m.audioUrl} className="mt-1.5 h-9 max-w-[230px]" />
                       )}
@@ -239,11 +239,10 @@ export default function CustomerInboxPage() {
               type="button"
               onClick={handleToggleVoice}
               title={recording ? 'Stop & send voice note' : 'Record voice note (max 20s)'}
-              className={`flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-btn px-3 text-xs font-semibold ${
-                recording
+              className={`flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-btn px-3 text-xs font-semibold ${recording
                   ? 'bg-red-600 text-white animate-pulse'
                   : 'border border-blue-200 bg-slate-50 text-slate-700 hover:bg-blue-50'
-              }`}
+                }`}
             >
               {recording ? <Square size={14} /> : <Mic size={16} />}
               {recording && <span>{recordSeconds}s</span>}

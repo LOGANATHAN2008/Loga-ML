@@ -20,6 +20,7 @@ import { useSettings } from '../../../context/SettingsContext';
 import { fetchAdminChatThreads, replyAdminChatThreadApi } from '../../../services/api';
 import { formatINR, formatIST } from '../../../utils/format';
 import { startVoiceRecording } from '../../../utils/voiceRecorder';
+import LinkifiedText from '../../ui/LinkifiedText';
 
 const TEMPLATES_STORAGE_KEY = 'lml_whatsapp_quick_templates_v1';
 
@@ -466,7 +467,7 @@ export default function AdminCommunicationPanel({
                               : 'border border-blue-100 bg-white text-slate-800 shadow-sm'
                             }`}
                         >
-                          {m.text && <p className="whitespace-pre-wrap">{m.text}</p>}
+                          {m.text && <LinkifiedText text={m.text} onBlueBubble={isAdminMsg} />}
                           {m.audioUrl && (
                             <audio
                               controls

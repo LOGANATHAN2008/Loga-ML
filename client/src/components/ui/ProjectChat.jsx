@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useCollection } from '../../hooks/useFirestore';
 import { formatIST } from '../../utils/format';
 import { startVoiceRecording } from '../../utils/voiceRecorder';
+import LinkifiedText from './LinkifiedText';
 
 export default function ProjectChat({ projectId }) {
   const { firebaseUser, profile } = useAuth();
@@ -150,7 +151,7 @@ export default function ProjectChat({ projectId }) {
                       : 'border border-blue-100 bg-blue-50 text-slate-900'
                     }`}
                 >
-                  {msg.body && <p className="whitespace-pre-wrap">{msg.body}</p>}
+                  {msg.body && <LinkifiedText text={msg.body} onBlueBubble={isMine} />}
                   {msg.audioUrl && (
                     <audio controls src={msg.audioUrl} className="mt-1 h-8 max-w-[220px]" />
                   )}
