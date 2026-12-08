@@ -2,6 +2,7 @@
   "name": "loga-ml",
   "version": "2.0.0",
   "private": true,
+  "type": "module",
   "description": "Loga ML by Loganathan M - Firestore + Firebase Auth + Cloudinary stack",
   "scripts": {
     "install:all": "npm install && npm --prefix server install && npm --prefix client install",

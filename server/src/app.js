@@ -11,12 +11,21 @@ const app = express();
 
 app.set('trust proxy', 1);
 
+const vercelOrigins = [
+  process.env.VERCEL_URL,
+  process.env.VERCEL_BRANCH_URL,
+  process.env.VERCEL_PROJECT_PRODUCTION_URL,
+]
+  .filter(Boolean)
+  .map((host) => `https://${host.replace(/^https?:\/\//, '')}`);
+
 const allowedOrigins = Array.from(
   new Set([
     ...env.clientOrigin
       .split(',')
       .map((origin) => origin.trim())
       .filter(Boolean),
+    ...vercelOrigins,
     'http://localhost:5173',
   ])
 );
