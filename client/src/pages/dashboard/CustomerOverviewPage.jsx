@@ -95,12 +95,12 @@ export default function CustomerOverviewPage() {
             <span>Quick Start</span>
             <Sparkles size={18} className="text-blue-600" />
           </div>
-          <div className="mt-3 flex gap-2">
-            <Link to="/book" className="btn-gold px-3 py-2 text-xs">
-              Book Call
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link to="/dashboard/inbox" className="btn-gold px-3 py-2 text-xs">
+              Inbox &amp; Chat
             </Link>
-            <Link to="/packages" className="btn-gold-outline px-3 py-2 text-xs">
-              Packages
+            <Link to="/book" className="btn-gold-outline px-3 py-2 text-xs">
+              Book Call
             </Link>
           </div>
         </div>

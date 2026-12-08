@@ -526,7 +526,7 @@ export const postAdminChatReply = asyncHandler(async (req, res) => {
       type: 'admin_chat_reply',
       title: 'New Support Reply from Loga ML',
       body: text ? text.slice(0, 100) : 'Sent a voice message reply.',
-      link: '/dashboard',
+      link: '/dashboard/inbox',
     });
   }
 

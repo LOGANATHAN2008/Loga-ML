@@ -28,6 +28,7 @@ const BookPage = lazy(() => import('./pages/booking/BookPage'));
 const BookSuccessPage = lazy(() => import('./pages/booking/BookSuccessPage'));
 const CheckoutPage = lazy(() => import('./pages/checkout/CheckoutPage'));
 const CustomerBookingsPage = lazy(() => import('./pages/dashboard/CustomerBookingsPage'));
+const CustomerInboxPage = lazy(() => import('./pages/dashboard/CustomerInboxPage'));
 const CustomerOrdersPage = lazy(() => import('./pages/dashboard/CustomerOrdersPage'));
 const CustomerOverviewPage = lazy(() => import('./pages/dashboard/CustomerOverviewPage'));
 const ProfileSettingsPage = lazy(() => import('./pages/dashboard/ProfileSettingsPage'));
@@ -142,6 +143,14 @@ export default function App() {
             element={
               <ProtectedRoute roles={['customer', 'admin']}>
                 <CustomerOverviewPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/inbox"
+            element={
+              <ProtectedRoute roles={['customer', 'admin']}>
+                <CustomerInboxPage />
               </ProtectedRoute>
             }
           />

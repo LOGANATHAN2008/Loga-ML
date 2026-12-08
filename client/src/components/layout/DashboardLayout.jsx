@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageSquare,
   Package,
   User,
   X,
@@ -20,6 +21,7 @@ import UserAvatar from '../ui/UserAvatar';
 
 const CUSTOMER_NAV = [
   { label: 'Overview', to: '/dashboard', icon: LayoutDashboard, end: true },
+  { label: 'Inbox & Chat', to: '/dashboard/inbox', icon: MessageSquare },
   { label: 'Bookings', to: '/dashboard/bookings', icon: Calendar },
   { label: 'Orders', to: '/dashboard/orders', icon: Package },
   { label: 'Payments', to: '/dashboard/payments', icon: CreditCard },
