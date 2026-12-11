@@ -36,6 +36,7 @@ const CustomerBookingsPage = lazy(() => import('./pages/dashboard/CustomerBookin
 const CustomerInboxPage = lazy(() => import('./pages/dashboard/CustomerInboxPage'));
 const CustomerOrdersPage = lazy(() => import('./pages/dashboard/CustomerOrdersPage'));
 const CustomerOverviewPage = lazy(() => import('./pages/dashboard/CustomerOverviewPage'));
+const CustomerProjectsPage = lazy(() => import('./pages/dashboard/CustomerProjectsPage'));
 const ProfileSettingsPage = lazy(() => import('./pages/dashboard/ProfileSettingsPage'));
 const ProjectTrackingPage = lazy(() => import('./pages/dashboard/ProjectTrackingPage'));
 const DeveloperDashboardPage = lazy(() => import('./pages/developer/DeveloperDashboardPage'));
@@ -195,7 +196,7 @@ export default function App() {
             path="/dashboard/projects"
             element={
               <ProtectedRoute roles={['customer', 'admin']}>
-                <CustomerOrdersPage mode="orders" />
+                <CustomerProjectsPage />
               </ProtectedRoute>
             }
           />

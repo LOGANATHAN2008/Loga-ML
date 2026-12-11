@@ -1,19 +1,29 @@
 import {
+  Briefcase,
   Calendar,
+  CalendarPlus,
   CreditCard,
+  ExternalLink,
   FolderKanban,
+  Gift,
+  Globe,
+  HelpCircle,
   LayoutDashboard,
+  LayoutGrid,
   LogOut,
   Menu,
+  MessageCircle,
   MessageSquare,
   Package,
   Shield,
+  ShieldCheck,
+  Sparkles,
   User,
   X,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { SITE } from '../../config/site';
+import { getWhatsAppUrl, SITE } from '../../config/site';
 import { useAuth } from '../../context/AuthContext';
 import { useSettings } from '../../context/SettingsContext';
 import { usePageMeta } from '../../hooks/usePageMeta';
@@ -24,8 +34,9 @@ import NotificationBell from '../ui/NotificationBell';
 import SwipeablePager from '../ui/SwipeablePager';
 import UserAvatar from '../ui/UserAvatar';
 
-const CUSTOMER_NAV = [
+const CUSTOMER_SWIPE_NAV = [
   { label: 'Overview', to: '/dashboard', icon: LayoutDashboard, end: true },
+  { label: 'Projects', to: '/dashboard/projects', icon: FolderKanban },
   { label: 'Inbox & Chat', to: '/dashboard/inbox', icon: MessageSquare },
   { label: 'Bookings', to: '/dashboard/bookings', icon: Calendar },
   { label: 'Orders', to: '/dashboard/orders', icon: Package },
@@ -33,12 +44,117 @@ const CUSTOMER_NAV = [
   { label: 'Profile', to: '/dashboard/profile', icon: User },
 ];
 
+const buildCustomerGroups = (whatsappHref) => [
+  {
+    group: 'Workspace',
+    items: [
+      { label: 'Overview', to: '/dashboard', icon: LayoutDashboard, end: true },
+      { label: 'My Projects', to: '/dashboard/projects', icon: FolderKanban },
+      { label: 'Inbox & Voice Chat', to: '/dashboard/inbox', icon: MessageSquare },
+      { label: 'Consultations & Meet', to: '/dashboard/bookings', icon: Calendar },
+    ],
+  },
+  {
+    group: 'Billing & Invoices',
+    items: [
+      { label: 'Orders & Invoices', to: '/dashboard/orders', icon: Package },
+      { label: 'Payment History', to: '/dashboard/payments', icon: CreditCard },
+    ],
+  },
+  {
+    group: 'Explore & Book',
+    items: [
+      { label: 'Book Free Call', to: '/book', icon: CalendarPlus },
+      { label: 'Website Packages', to: '/packages', icon: Sparkles },
+      { label: '100+ Templates', to: '/templates', icon: LayoutGrid },
+      { label: 'All Services', to: '/services', icon: Briefcase },
+      { label: 'Portfolio Work', to: '/portfolio', icon: Globe },
+    ],
+  },
+  {
+    group: 'Account & Support',
+    items: [
+      {
+        label: 'Refer & Earn',
+        to: '/dashboard/profile#referral-section',
+        icon: Gift,
+        hashMatch: '#referral-section',
+        badge: 'Share',
+      },
+      {
+        label: 'Profile & Password',
+        to: '/dashboard/profile',
+        icon: User,
+        end: true,
+        hashMatch: '',
+      },
+      {
+        label: 'Privacy & Legal',
+        to: '/dashboard/profile#privacy-controls',
+        icon: ShieldCheck,
+        hashMatch: '#privacy-controls',
+      },
+      { label: 'FAQ & Help', to: '/faq', icon: HelpCircle },
+      {
+        label: 'WhatsApp Support',
+        to: whatsappHref,
+        icon: MessageCircle,
+        external: true,
+        badge: 'Live',
+      },
+    ],
+  },
+];
+
+const buildDeveloperGroups = (whatsappHref) => [
+  {
+    group: 'Developer Hub',
+    items: [
+      { label: 'Workspace', to: '/developer', icon: FolderKanban, end: true },
+      {
+        label: 'Refer & Earn',
+        to: '/dashboard/profile#referral-section',
+        icon: Gift,
+        hashMatch: '#referral-section',
+      },
+      {
+        label: 'Profile & Password',
+        to: '/dashboard/profile',
+        icon: User,
+        end: true,
+        hashMatch: '',
+      },
+      {
+        label: 'Privacy & Legal',
+        to: '/dashboard/profile#privacy-controls',
+        icon: ShieldCheck,
+        hashMatch: '#privacy-controls',
+      },
+    ],
+  },
+  {
+    group: 'Resources & Help',
+    items: [
+      { label: '100+ Templates', to: '/templates', icon: LayoutGrid },
+      { label: 'All Services', to: '/services', icon: Briefcase },
+      { label: 'FAQ & Help', to: '/faq', icon: HelpCircle },
+      {
+        label: 'WhatsApp Support',
+        to: whatsappHref,
+        icon: MessageCircle,
+        external: true,
+        badge: 'Live',
+      },
+    ],
+  },
+];
+
 export default function DashboardLayout({ title = 'Dashboard', navItems = null, children }) {
   const { firebaseUser, profile, role, logout } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const features = useSettings('features');
   const site = useSettings('site');
 
@@ -48,33 +164,96 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
     robots: 'noindex,nofollow',
   });
 
-  const items =
-    navItems ||
-    (role === 'admin'
-      ? [
-          { label: 'Overview', to: '/dashboard', icon: LayoutDashboard, end: true },
-          { label: 'Bookings', to: '/dashboard/bookings', icon: Calendar },
-          { label: 'Orders', to: '/dashboard/orders', icon: Package },
-          { label: 'Profile', to: '/dashboard/profile', icon: User },
-          { label: 'Admin', to: '/admin', icon: Shield, end: true },
-          { label: 'Inbox & Chat', to: '/dashboard/inbox', icon: MessageSquare },
-          { label: 'Payments', to: '/dashboard/payments', icon: CreditCard },
-        ]
-      : role === 'developer'
-        ? [
-            { label: 'Workspace', to: '/developer', icon: FolderKanban, end: true },
-            { label: 'Profile', to: '/dashboard/profile', icon: User },
-          ]
-        : CUSTOMER_NAV);
+  const whatsappHref = useMemo(
+    () =>
+      getWhatsAppUrl(
+        `Hi ${site?.owner || SITE.owner}, I am ${
+          profile?.name || firebaseUser?.displayName || 'a client'
+        } reaching out from my ${site?.brand || SITE.brand} portal.`
+      ),
+    [firebaseUser?.displayName, profile?.name, site?.brand, site?.owner]
+  );
+
+  const sidebarGroups = useMemo(() => {
+    if (navItems) return [{ group: 'Navigation', items: navItems }];
+    if (role === 'developer') return buildDeveloperGroups(whatsappHref);
+    const customerGroups = buildCustomerGroups(whatsappHref);
+    if (role === 'admin') {
+      return [
+        {
+          group: 'Admin Switch',
+          items: [
+            {
+              label: 'Admin Console',
+              to: '/admin',
+              icon: Shield,
+              end: true,
+              badge: 'Studio',
+            },
+          ],
+        },
+        ...customerGroups,
+      ];
+    }
+    return customerGroups;
+  }, [navItems, role, whatsappHref]);
+
+  const swipeItems = useMemo(() => {
+    if (navItems) return navItems;
+    if (role === 'admin') {
+      return [
+        { label: 'Overview', to: '/dashboard', icon: LayoutDashboard, end: true },
+        { label: 'Projects', to: '/dashboard/projects', icon: FolderKanban },
+        { label: 'Inbox & Chat', to: '/dashboard/inbox', icon: MessageSquare },
+        { label: 'Bookings', to: '/dashboard/bookings', icon: Calendar },
+        { label: 'Orders', to: '/dashboard/orders', icon: Package },
+        { label: 'Payments', to: '/dashboard/payments', icon: CreditCard },
+        { label: 'Profile', to: '/dashboard/profile', icon: User },
+        { label: 'Admin', to: '/admin', icon: Shield, end: true },
+      ];
+    }
+    if (role === 'developer') {
+      return [
+        { label: 'Workspace', to: '/developer', icon: FolderKanban, end: true },
+        { label: 'Profile', to: '/dashboard/profile', icon: User },
+      ];
+    }
+    return CUSTOMER_SWIPE_NAV;
+  }, [navItems, role]);
+
+  const dockItems = useMemo(() => {
+    if (navItems) return navItems.slice(0, 5);
+    if (role === 'admin') {
+      return [
+        { label: 'Overview', to: '/dashboard', icon: LayoutDashboard, end: true },
+        { label: 'Projects', to: '/dashboard/projects', icon: FolderKanban },
+        { label: 'Orders', to: '/dashboard/orders', icon: Package },
+        { label: 'Profile', to: '/dashboard/profile', icon: User },
+        { label: 'Admin', to: '/admin', icon: Shield, end: true },
+      ];
+    }
+    if (role === 'developer') {
+      return [
+        { label: 'Workspace', to: '/developer', icon: FolderKanban, end: true },
+        { label: 'Profile', to: '/dashboard/profile', icon: User },
+      ];
+    }
+    return [
+      { label: 'Overview', to: '/dashboard', icon: LayoutDashboard, end: true },
+      { label: 'Projects', to: '/dashboard/projects', icon: FolderKanban },
+      { label: 'Inbox', to: '/dashboard/inbox', icon: MessageSquare },
+      { label: 'Orders', to: '/dashboard/orders', icon: Package },
+      { label: 'Profile', to: '/dashboard/profile', icon: User },
+    ];
+  }, [navItems, role]);
 
   const displayName =
     profile?.name || firebaseUser?.displayName || firebaseUser?.email?.split('@')[0] || 'Account';
 
   const currentNavIndex = Math.max(
     0,
-    items.findIndex((it) => (it.end ? pathname === it.to : pathname.startsWith(it.to)))
+    swipeItems.findIndex((it) => (it.end ? pathname === it.to : pathname.startsWith(it.to)))
   );
-  const dockItems = items.slice(0, 5);
   const dockCount = Math.max(1, dockItems.length);
   const dockActiveIdx = Math.max(
     0,
@@ -154,14 +333,114 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
     return <MaintenanceScreen maintenance={maintenance} site={site} />;
   }
 
+  const isSidebarItemActive = (item) => {
+    if (item.external) return false;
+    const basePath = item.to.split('#')[0];
+    if ('hashMatch' in item) {
+      return pathname === basePath && (hash || '') === item.hashMatch;
+    }
+    return item.end ? pathname === basePath : pathname.startsWith(basePath);
+  };
+
+  const renderSidebarNav = (isMobile = false) => (
+    <nav
+      className="flex-1 overflow-y-auto space-y-4 p-3"
+      aria-label="Dashboard navigation"
+    >
+      {sidebarGroups.map((grp) => (
+        <div key={grp.group}>
+          {(!collapsed || isMobile) ? (
+            <p className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-blue-600/80">
+              {grp.group}
+            </p>
+          ) : (
+            <div className="my-2 border-t border-blue-100/80" />
+          )}
+          <div className="space-y-1">
+            {grp.items.map((item) => {
+              const Icon = item.icon;
+              const active = isSidebarItemActive(item);
+              const itemClass = `flex min-h-[42px] w-full items-center justify-between gap-2 rounded-xl px-3 text-xs font-medium transition-all ${
+                active
+                  ? 'bg-gradient-to-r from-blue-600 to-blue-700 text-white font-semibold shadow-[0_6px_16px_rgba(37,99,235,0.22)]'
+                  : 'text-slate-600 hover:bg-blue-50/85 hover:text-blue-700'
+              }`;
+
+              const inner = (
+                <>
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Icon
+                      size={17}
+                      className={`shrink-0 ${active ? 'text-white' : 'text-blue-600'}`}
+                    />
+                    {(!collapsed || isMobile) && <span className="truncate">{item.label}</span>}
+                  </span>
+                  {(!collapsed || isMobile) && item.badge && (
+                    <span
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        active
+                          ? 'bg-white/20 text-white'
+                          : item.badge === 'Live'
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : 'bg-blue-50 text-blue-700 border border-blue-100'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                  {(!collapsed || isMobile) && item.external && !item.badge && (
+                    <ExternalLink size={13} className="shrink-0 text-slate-400" />
+                  )}
+                </>
+              );
+
+              if (item.external) {
+                return (
+                  <a
+                    key={item.label}
+                    href={item.to}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => {
+                      if (isMobile) setMobileOpen(false);
+                    }}
+                    title={collapsed && !isMobile ? item.label : undefined}
+                    className={itemClass}
+                  >
+                    {inner}
+                  </a>
+                );
+              }
+
+              return (
+                <Link
+                  key={`${item.to}-${item.label}`}
+                  to={item.to}
+                  onClick={() => {
+                    if (isMobile) setMobileOpen(false);
+                  }}
+                  title={collapsed && !isMobile ? item.label : undefined}
+                  className={itemClass}
+                >
+                  {inner}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </nav>
+  );
+
   return (
     <div data-client-shell="true" className="min-h-screen w-full overflow-x-clip bg-white text-slate-900 flex">
       {/* Desktop Sidebar */}
       <aside
-        className={`hidden md:flex flex-col border-r border-blue-100/90 bg-white/95 backdrop-blur-sm transition-all duration-200 ${collapsed ? 'w-20' : 'w-64'
-          }`}
+        className={`hidden md:flex md:sticky md:top-0 md:h-screen shrink-0 flex-col border-r border-blue-100/90 bg-white/95 backdrop-blur-sm transition-all duration-200 ${
+          collapsed ? 'w-20' : 'w-64'
+        }`}
       >
-        <div className="flex h-16 items-center justify-between border-b border-blue-100/80 bg-gradient-to-r from-white via-blue-50/40 to-white px-4">
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-blue-100/80 bg-gradient-to-r from-white via-blue-50/40 to-white px-4">
           {!collapsed ? (
             <Link to="/" aria-label="Home">
               <BrandLogo
@@ -184,42 +463,16 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
           </button>
         </div>
 
-        <nav className="flex-1 space-y-1.5 p-3" aria-label="Dashboard navigation">
-          {items.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) =>
-                  `flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 text-sm font-medium transition-all ${isActive
-                    ? 'bg-gradient-to-r from-blue-600 to-blue-700 text-white font-semibold shadow-[0_6px_16px_rgba(37,99,235,0.22)]'
-                    : 'text-slate-600 hover:bg-blue-50/80 hover:text-blue-700'
-                  }`
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <Icon
-                      size={18}
-                      className={`shrink-0 ${isActive ? 'text-white' : 'text-blue-600'}`}
-                    />
-                    {!collapsed && <span>{item.label}</span>}
-                  </>
-                )}
-              </NavLink>
-            );
-          })}
-        </nav>
+        {renderSidebarNav(false)}
 
-        <div className="border-t border-blue-100 p-3">
+        <div className="shrink-0 border-t border-blue-100 p-3">
           <button
             type="button"
             onClick={handleLogout}
-            className="flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3.5 text-sm font-medium text-slate-600 hover:bg-red-50 hover:text-red-600"
+            title={collapsed ? 'Sign Out' : undefined}
+            className="flex min-h-[42px] w-full items-center gap-3 rounded-xl px-3.5 text-xs font-semibold text-slate-600 hover:bg-red-50 hover:text-red-600"
           >
-            <LogOut size={18} className="shrink-0" />
+            <LogOut size={17} className="shrink-0" />
             {!collapsed && <span>Sign Out</span>}
           </button>
         </div>
@@ -267,10 +520,10 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
 
         <main className="flex-1 min-w-0 overflow-x-clip p-3.5 pb-28 sm:p-6 lg:p-8 md:pb-8 max-w-6xl w-full mx-auto">
           <SwipeablePager
-            items={items}
+            items={swipeItems}
             currentIndex={currentNavIndex}
             onSelectIndex={(idx) => {
-              const target = items[idx];
+              const target = swipeItems[idx];
               if (target?.to) navigate(target.to);
             }}
             onDragProgress={(progress) => {
@@ -296,88 +549,60 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
             className="fixed inset-0 bg-slate-950/55 backdrop-blur-sm"
             onClick={() => setMobileOpen(false)}
           />
-          <div className="relative z-10 flex w-[82vw] max-w-xs flex-col rounded-r-3xl border-r border-blue-200 bg-white shadow-2xl overflow-hidden justify-between">
-            <div>
-              <div className="bg-gradient-to-br from-[#0B245B] via-[#1D4ED8] to-[#3B82F6] p-4 text-white">
-                <div className="flex items-center justify-between gap-2 mb-4">
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/25 bg-white/15 backdrop-blur-sm">
-                      <BrandMark className="h-6 w-6" />
-                    </div>
-                    <div>
-                      <p className="font-heading text-sm font-bold leading-tight text-white">
-                        {site?.brand || SITE.brand}
-                      </p>
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-blue-100">
-                        {role === 'developer' ? 'Developer Hub' : 'Client Portal'}
-                      </p>
-                    </div>
+          <div className="relative z-10 flex h-full max-h-dvh w-[84vw] max-w-xs flex-col rounded-r-3xl border-r border-blue-200 bg-white shadow-2xl overflow-hidden">
+            <div className="shrink-0 bg-gradient-to-br from-[#0B245B] via-[#1D4ED8] to-[#3B82F6] p-4 text-white">
+              <div className="flex items-center justify-between gap-2 mb-4">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/25 bg-white/15 backdrop-blur-sm">
+                    <BrandMark className="h-6 w-6" />
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setMobileOpen(false)}
-                    aria-label="Close menu"
-                    className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/25 bg-white/15 text-white hover:bg-white/25"
-                  >
-                    <X size={18} />
-                  </button>
-                </div>
-
-                <div className="flex items-center justify-between gap-2 rounded-2xl border border-white/20 bg-white/10 p-2.5 backdrop-blur-sm">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <UserAvatar
-                      profile={profile}
-                      firebaseUser={firebaseUser}
-                      size={36}
-                      className="h-9 w-9 shrink-0 ring-2 ring-white/40"
-                    />
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-bold text-white">{displayName}</p>
-                      <p className="truncate text-[10px] text-blue-100">
-                        {firebaseUser?.email || 'Verified Account'}
-                      </p>
-                    </div>
+                  <div>
+                    <p className="font-heading text-sm font-bold leading-tight text-white">
+                      {site?.brand || SITE.brand}
+                    </p>
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-blue-100">
+                      {role === 'developer' ? 'Developer Hub' : 'Client Portal'}
+                    </p>
                   </div>
-                  <Link
-                    to="/"
-                    onClick={() => setMobileOpen(false)}
-                    className="shrink-0 rounded-xl bg-white px-2.5 py-1.5 text-[11px] font-bold text-blue-700 shadow-sm"
-                  >
-                    Site
-                  </Link>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileOpen(false)}
+                  aria-label="Close menu"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/25 bg-white/15 text-white hover:bg-white/25"
+                >
+                  <X size={18} />
+                </button>
               </div>
 
-              <nav className="space-y-1.5 p-3">
-                {items.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <NavLink
-                      key={item.to}
-                      to={item.to}
-                      end={item.end}
-                      onClick={() => setMobileOpen(false)}
-                      className={({ isActive }) =>
-                        `flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 text-sm font-medium transition-all ${
-                          isActive
-                            ? 'bg-gradient-to-r from-blue-600 to-blue-700 text-white font-semibold shadow-sm'
-                            : 'text-slate-700 hover:bg-blue-50 hover:text-blue-700'
-                        }`
-                      }
-                    >
-                      {({ isActive }) => (
-                        <>
-                          <Icon size={18} className={isActive ? 'text-white' : 'text-blue-600'} />
-                          <span>{item.label}</span>
-                        </>
-                      )}
-                    </NavLink>
-                  );
-                })}
-              </nav>
+              <div className="flex items-center justify-between gap-2 rounded-2xl border border-white/20 bg-white/10 p-2.5 backdrop-blur-sm">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <UserAvatar
+                    profile={profile}
+                    firebaseUser={firebaseUser}
+                    size={36}
+                    className="h-9 w-9 shrink-0 ring-2 ring-white/40"
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-bold text-white">{displayName}</p>
+                    <p className="truncate text-[10px] text-blue-100">
+                      {firebaseUser?.email || 'Verified Account'}
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  to="/"
+                  onClick={() => setMobileOpen(false)}
+                  className="shrink-0 rounded-xl bg-white px-2.5 py-1.5 text-[11px] font-bold text-blue-700 shadow-sm"
+                >
+                  Site
+                </Link>
+              </div>
             </div>
 
-            <div className="border-t border-blue-100 p-3 bg-slate-50/70">
+            {renderSidebarNav(true)}
+
+            <div className="shrink-0 border-t border-blue-100 p-3 bg-slate-50/70">
               <button
                 type="button"
                 onClick={handleLogout}

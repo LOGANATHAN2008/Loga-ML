@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import FileUploader from '../../components/ui/FileUploader';
 import UserAvatar from '../../components/ui/UserAvatar';
@@ -38,7 +38,20 @@ export default function ProfileSettingsPage() {
   const { openSettings } = useConsent();
   const { isInstalled, isIos, triggerInstall } = usePwaInstall();
   const navigate = useNavigate();
+  const { hash } = useLocation();
   const uid = firebaseUser?.uid;
+
+  useEffect(() => {
+    if (!hash) return undefined;
+    const id = hash.slice(1);
+    const timer = window.setTimeout(() => {
+      const target = document.getElementById(id);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [hash]);
 
   const { items: rawReferrals } = useCollection(
     () => (uid ? query(collection(db, 'referrals'), where('referrerId', '==', uid)) : null),
@@ -250,7 +263,10 @@ export default function ProfileSettingsPage() {
             />
           </div>
 
-          <div className="card-luxury w-full min-w-0 overflow-hidden p-4 sm:p-6 space-y-4">
+          <div
+            id="referral-section"
+            className="card-luxury w-full min-w-0 overflow-hidden p-4 sm:p-6 space-y-4 scroll-mt-24"
+          >
             <div className="flex min-w-0 items-center justify-between gap-2">
               <h2 className="min-w-0 font-heading text-base font-bold text-slate-900 flex items-center gap-2">
                 <Share2 size={18} className="shrink-0 text-blue-600" />
@@ -536,7 +552,7 @@ export default function ProfileSettingsPage() {
 
           <section
             id="privacy-controls"
-            className="w-full min-w-0 overflow-hidden rounded-card border border-blue-200 bg-white p-5 sm:p-6 shadow-card space-y-4"
+            className="w-full min-w-0 overflow-hidden rounded-card border border-blue-200 bg-white p-5 sm:p-6 shadow-card space-y-4 scroll-mt-24"
           >
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
