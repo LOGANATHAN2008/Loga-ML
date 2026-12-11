@@ -16,7 +16,7 @@ export default defineConfig({
       injectManifest: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         globIgnores: ['index.html', '**/index.html', '**/videos/**', '**/templates/**', '**/manifest.json'],
-        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
       manifest: {
         name: `${SITE.brand} — Premium Websites by ${SITE.owner}`,
@@ -72,15 +72,6 @@ export default defineConfig({
     },
   },
   build: {
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
-          'firebase-vendor': ['firebase/app', 'firebase/auth', 'firebase/firestore'],
-          'ui-vendor': ['lucide-react', 'framer-motion', 'react-hot-toast'],
-          'charts-vendor': ['recharts'],
-        },
-      },
-    },
+    target: 'es2020',
   },
 });

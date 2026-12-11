@@ -34,6 +34,26 @@ export default class ErrorBoundary extends Component {
     }
   }
 
+  handleHardReload = async () => {
+    try {
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.update().catch(() => {})));
+      }
+      if ('caches' in window) {
+        const names = await caches.keys();
+        await Promise.all(
+          names
+            .filter((n) => n.startsWith('workbox') || n.startsWith('lml-'))
+            .map((n) => caches.delete(n))
+        );
+      }
+    } catch {
+      // ignore cleanup failures
+    }
+    window.location.reload();
+  };
+
   render() {
     if (!this.state.hasError) {
       return this.props.children;
@@ -51,7 +71,7 @@ export default class ErrorBoundary extends Component {
           <div className="flex items-center justify-center gap-3 pt-1">
             <button
               type="button"
-              onClick={() => window.location.reload()}
+              onClick={this.handleHardReload}
               className="rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-700"
             >
               Reload Page
