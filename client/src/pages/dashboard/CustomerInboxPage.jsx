@@ -160,9 +160,9 @@ export default function CustomerInboxPage() {
 
   return (
     <DashboardLayout title="Inbox & Direct Support">
-      <div className="grid gap-6 lg:grid-cols-[1fr,300px]">
+      <div className="grid w-full min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr),300px]">
         {/* Direct Admin Chat & Voice Thread */}
-        <div className="rounded-card border border-blue-200 bg-white shadow-card flex flex-col h-[580px] overflow-hidden">
+        <div className="w-full min-w-0 rounded-2xl border border-blue-200 bg-white shadow-card flex flex-col h-[calc(100dvh-230px)] min-h-[450px] max-h-[600px] overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-blue-100 bg-slate-50 px-5 py-3.5">
             <div>
               <h2 className="font-heading text-base font-bold text-slate-900">
@@ -233,40 +233,43 @@ export default function CustomerInboxPage() {
 
           <form
             onSubmit={handleSend}
-            className="flex items-center gap-2 border-t border-blue-100 bg-white p-3.5"
+            className="border-t border-slate-100 bg-white p-2.5 sm:p-3.5"
           >
-            <button
-              type="button"
-              onClick={handleToggleVoice}
-              title={recording ? 'Stop & send voice note' : 'Record voice note (max 20s)'}
-              className={`flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-btn px-3 text-xs font-semibold ${recording
-                  ? 'bg-red-600 text-white animate-pulse'
-                  : 'border border-blue-200 bg-slate-50 text-slate-700 hover:bg-blue-50'
-                }`}
-            >
-              {recording ? <Square size={14} /> : <Mic size={16} />}
-              {recording && <span>{recordSeconds}s</span>}
-            </button>
-            <label htmlFor="client-inbox-input" className="sr-only">
-              Type your message
-            </label>
-            <input
-              id="client-inbox-input"
-              type="text"
-              maxLength={2000}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              placeholder="Write a message to support..."
-              className="min-h-[44px] flex-1 rounded-btn border border-blue-200 bg-slate-50 px-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={sending || !text.trim()}
-              className="btn-gold min-h-[44px] px-4 gap-1.5 disabled:opacity-50"
-            >
-              <Send size={15} />
-              <span className="hidden sm:inline">Send</span>
-            </button>
+            <div className="flex w-full min-w-0 items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50/90 p-1 focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-500/15">
+              <button
+                type="button"
+                onClick={handleToggleVoice}
+                title={recording ? 'Stop & send voice note' : 'Record voice note (max 20s)'}
+                className={`flex h-9 shrink-0 items-center justify-center gap-1 rounded-full px-2.5 text-xs font-semibold transition-colors ${recording
+                    ? 'bg-red-600 text-white animate-pulse'
+                    : 'text-slate-600 hover:bg-blue-50 hover:text-blue-600'
+                  }`}
+              >
+                {recording ? <Square size={14} /> : <Mic size={16} />}
+                {recording && <span>{recordSeconds}s</span>}
+              </button>
+              <label htmlFor="client-inbox-input" className="sr-only">
+                Type your message
+              </label>
+              <input
+                id="client-inbox-input"
+                type="text"
+                maxLength={2000}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder="Write a message or voice note..."
+                className="min-w-0 flex-1 bg-transparent px-2 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={sending || !text.trim()}
+                aria-label="Send message"
+                className="flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-blue-600 px-3.5 sm:px-4 text-xs font-bold text-white shadow-sm hover:bg-blue-700 active:scale-95 disabled:opacity-45"
+              >
+                <Send size={14} />
+                <span className="hidden sm:inline">Send</span>
+              </button>
+            </div>
           </form>
         </div>
 

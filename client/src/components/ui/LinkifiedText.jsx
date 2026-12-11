@@ -52,7 +52,7 @@ export default function LinkifiedText({ text, onBlueBubble = false }) {
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        className={`underline underline-offset-2 font-medium break-all transition-opacity hover:opacity-80 ${
+        className={`underline underline-offset-2 font-medium [overflow-wrap:anywhere] transition-opacity hover:opacity-80 ${
           onBlueBubble ? 'text-white' : 'text-blue-600'
         }`}
       >
@@ -69,5 +69,5 @@ export default function LinkifiedText({ text, onBlueBubble = false }) {
     nodes.push(str.slice(lastIndex));
   }
 
-  return <p className="whitespace-pre-wrap break-words">{nodes}</p>;
+  return <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{nodes}</p>;
 }

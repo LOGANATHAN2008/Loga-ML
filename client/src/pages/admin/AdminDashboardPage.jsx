@@ -755,32 +755,32 @@ export default function AdminDashboardPage() {
       ) : (
         <>
           {!activeTab.startsWith('settings_') && activeTab !== 'audit_logs' && (
-            <div className="mb-4 sm:mb-5 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-blue-100 bg-white px-3.5 py-2.5 shadow-sm">
-              <div className="flex items-center gap-2 text-xs text-slate-600">
+            <div className="mb-3.5 sm:mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-blue-100 bg-white px-3 py-2 sm:px-3.5 sm:py-2.5 shadow-sm">
+              <div className="flex items-center gap-1.5 sm:gap-2 text-xs text-slate-600">
                 <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span>Tier:</span>
-                <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-bold uppercase text-blue-700 border border-blue-200">
+                <span className="hidden sm:inline">Tier:</span>
+                <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] sm:text-[11px] font-bold uppercase text-blue-700 border border-blue-200">
                   {effectiveAdminRole}
                 </span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2">
                 {canManage && (
                   <button
                     type="button"
                     onClick={handleRebuildSitemap}
                     disabled={rebuildingSitemap}
-                    className="btn-gold-outline min-h-[36px] px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs gap-1.5 disabled:opacity-50"
+                    className="btn-gold-outline min-h-[34px] sm:min-h-[36px] rounded-full px-3 py-1 text-[11px] sm:text-xs gap-1.5 disabled:opacity-50"
                   >
-                    <Globe size={14} />
+                    <Globe size={13} />
                     <span>{rebuildingSitemap ? 'Rebuilding...' : 'Sitemap'}</span>
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={loadTabData}
-                  className="btn-gold-outline min-h-[36px] px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs gap-1.5"
+                  className="btn-gold-outline min-h-[34px] sm:min-h-[36px] rounded-full px-3 py-1 text-[11px] sm:text-xs gap-1.5"
                 >
-                  <RefreshCw size={14} />
+                  <RefreshCw size={13} />
                   <span>Refresh</span>
                 </button>
               </div>

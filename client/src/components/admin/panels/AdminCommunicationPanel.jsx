@@ -333,33 +333,42 @@ export default function AdminCommunicationPanel({
   const unreadTotal = threads.reduce((sum, t) => sum + Number(t.unreadForAdmin || 0), 0);
 
   return (
-    <div className="space-y-6">
-      {/* Header + Sub-nav */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-blue-200 bg-white p-4 shadow-card">
-        <div>
-          <h2 className="font-heading text-lg font-bold text-slate-900">
-            Client Communication Hub
-          </h2>
-          <p className="text-xs text-slate-500">
-            Live Chat Inbox, Voice Notes, WhatsApp Quick Replies, Meeting Scheduler &amp; Communication Timeline.
-          </p>
+    <div className="w-full min-w-0 max-w-full space-y-3.5 sm:space-y-5 overflow-x-hidden">
+      {/* Header + Segmented Pill Navigation */}
+      <div className="w-full min-w-0 rounded-2xl border border-blue-200/80 bg-white p-3.5 sm:p-4 shadow-card space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="font-heading text-sm sm:text-lg font-bold text-slate-900 truncate">
+              Client Communication Hub
+            </h2>
+            <p className="text-[11px] sm:text-xs text-slate-500 truncate">
+              Live Chat, Voice Notes, WhatsApp Replies &amp; Timeline
+            </p>
+          </div>
+          {unreadTotal > 0 && (
+            <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              {unreadTotal} New
+            </span>
+          )}
         </div>
 
-        <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
+        <div className="flex w-full min-w-0 items-center gap-1 overflow-x-auto no-scrollbar rounded-2xl bg-slate-100/90 p-1">
           {[
-            { id: 'inbox', label: `Live Chat Inbox${unreadTotal > 0 ? ` (${unreadTotal})` : ''}` },
-            { id: 'templates', label: 'WhatsApp Quick Replies' },
-            { id: 'timeline', label: 'Communication Timeline' },
-            { id: 'feedback', label: 'Feedback & Meetings' },
+            { id: 'inbox', label: `Live Chat${unreadTotal > 0 ? ` (${unreadTotal})` : ''}` },
+            { id: 'templates', label: 'Quick Replies' },
+            { id: 'timeline', label: 'Timeline' },
+            { id: 'feedback', label: 'Meet & Feedback' },
           ].map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setSubTab(tab.id)}
-              className={`min-h-[38px] shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${subTab === tab.id
-                  ? 'bg-blue-600 text-white shadow-sm'
-                  : 'border border-blue-200 bg-slate-50 text-slate-700 hover:bg-blue-50'
-                }`}
+              className={`min-h-[34px] shrink-0 rounded-xl px-3 py-1 text-[11px] sm:text-xs font-semibold transition-all active:scale-95 ${
+                subTab === tab.id
+                  ? 'bg-white text-blue-700 shadow-sm font-bold'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
             >
               {tab.label}
             </button>
@@ -369,16 +378,23 @@ export default function AdminCommunicationPanel({
 
       {/* 1. LIVE CHAT INBOX + VOICE */}
       {subTab === 'inbox' && (
-        <div className="grid gap-4 lg:gap-5 lg:grid-cols-[300px,1fr]">
+        <div className="grid w-full min-w-0 gap-3.5 lg:gap-5 lg:grid-cols-[300px,minmax(0,1fr)]">
           {/* Mobile Horizontal Customer Thread Switcher */}
-          <div className="rounded-card border border-blue-200 bg-white p-3 shadow-card lg:hidden">
-            <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Customer Threads ({threads.length})
-            </p>
+          <div className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-blue-200/80 bg-white p-3 shadow-card lg:hidden">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Customer Threads ({threads.length})
+              </p>
+              {selectedThread && (
+                <span className="truncate max-w-[140px] rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
+                  Active: {selectedThread.customerName || 'Visitor'}
+                </span>
+              )}
+            </div>
             {threads.length === 0 ? (
               <p className="py-2 text-xs text-slate-500">No live chat conversations yet.</p>
             ) : (
-              <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+              <div className="flex w-full min-w-0 gap-2 overflow-x-auto no-scrollbar pb-0.5">
                 {threads.map((t) => {
                   const active = t.id === selectedThreadId;
                   return (
@@ -386,29 +402,33 @@ export default function AdminCommunicationPanel({
                       key={t.id}
                       type="button"
                       onClick={() => setSelectedThreadId(t.id)}
-                      className={`flex shrink-0 items-center gap-2 rounded-2xl border px-3 py-2 text-left transition-colors ${
+                      className={`flex shrink-0 items-center gap-2.5 rounded-2xl border px-3 py-2 text-left transition-all active:scale-95 ${
                         active
-                          ? 'border-blue-600 bg-blue-600 text-white shadow-sm'
-                          : 'border-blue-100 bg-slate-50 text-slate-800'
+                          ? 'border-blue-600 bg-gradient-to-br from-blue-600 to-blue-700 text-white shadow-sm'
+                          : 'border-slate-200/90 bg-slate-50/90 text-slate-800 hover:bg-blue-50/50'
                       }`}
                     >
                       <span
-                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
                           active ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-700'
                         }`}
                       >
                         {(t.customerName || 'V').slice(0, 1).toUpperCase()}
                       </span>
-                      <div className="min-w-0 max-w-[130px]">
-                        <p className="truncate text-xs font-bold">
+                      <div className="min-w-0 max-w-[120px]">
+                        <p className="truncate text-xs font-bold leading-tight">
                           {t.customerName || 'Visitor'}
                         </p>
-                        <p className={`truncate text-[10px] ${active ? 'text-blue-100' : 'text-slate-500'}`}>
+                        <p
+                          className={`mt-0.5 truncate text-[10px] ${
+                            active ? 'text-blue-100' : 'text-slate-500'
+                          }`}
+                        >
                           {t.lastMessage || t.customerPhone || 'Open chat'}
                         </p>
                       </div>
                       {Number(t.unreadForAdmin || 0) > 0 && (
-                        <span className="rounded-full bg-emerald-500 px-1.5 py-0.5 text-[9px] font-bold text-white">
+                        <span className="shrink-0 rounded-full bg-emerald-500 px-1.5 py-0.5 text-[9px] font-bold text-white shadow-sm">
                           {t.unreadForAdmin}
                         </span>
                       )}
@@ -420,7 +440,7 @@ export default function AdminCommunicationPanel({
           </div>
 
           {/* Desktop Thread List */}
-          <div className="hidden lg:flex rounded-card border border-blue-200 bg-white overflow-hidden shadow-card flex-col max-h-[560px]">
+          <div className="hidden lg:flex min-w-0 rounded-2xl border border-blue-200 bg-white overflow-hidden shadow-card flex-col h-[580px]">
             <div className="border-b border-blue-100 bg-slate-50 px-4 py-3 text-xs font-bold text-slate-700 flex items-center justify-between">
               <span>Customer Threads ({threads.length})</span>
             </div>
@@ -461,67 +481,75 @@ export default function AdminCommunicationPanel({
             </div>
           </div>
 
-          {/* Active Conversation */}
-          <div className="rounded-card border border-blue-200 bg-white shadow-card flex flex-col h-[480px] sm:h-[540px] lg:h-[560px]">
+          {/* Active Conversation (Native App Chat Canvas) */}
+          <div className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-blue-200/80 bg-white shadow-card flex flex-col h-[calc(100dvh-295px)] min-h-[430px] max-h-[600px] lg:h-[580px]">
             {selectedThread ? (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-blue-100 bg-slate-50 px-4 py-3">
-                  <div>
-                    <h3 className="font-heading text-sm font-bold text-slate-900">
-                      {selectedThread.customerName || 'Visitor'}
-                    </h3>
-                    <p className="text-[11px] text-slate-500">
-                      {selectedThread.customerPhone || selectedThread.customerEmail || selectedThread.id}
-                    </p>
+                <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-white px-3.5 py-2.5 sm:px-4 sm:py-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-xs font-bold text-white shadow-sm">
+                      {(selectedThread.customerName || 'V').slice(0, 1).toUpperCase()}
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="font-heading text-xs sm:text-sm font-bold text-slate-900 truncate">
+                        {selectedThread.customerName || 'Visitor'}
+                      </h3>
+                      <p className="text-[10px] sm:text-[11px] text-slate-500 truncate">
+                        {selectedThread.customerPhone || selectedThread.customerEmail || selectedThread.id}
+                      </p>
+                    </div>
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     {cleanWaPhone(selectedThread.customerPhone) && (
                       <a
                         href={`https://wa.me/${cleanWaPhone(selectedThread.customerPhone)}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-btn bg-emerald-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-700"
+                        className="inline-flex h-8 items-center gap-1 rounded-full bg-emerald-600 px-2.5 sm:px-3 text-[11px] font-semibold text-white shadow-sm hover:bg-emerald-700"
                       >
-                        <MessageCircle size={13} /> WhatsApp Client
+                        <MessageCircle size={13} />
+                        <span className="hidden sm:inline">WhatsApp</span>
                       </a>
                     )}
                     {onOpenBookings && (
                       <button
                         type="button"
                         onClick={onOpenBookings}
-                        className="inline-flex items-center gap-1 rounded-btn border border-blue-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-blue-700 hover:bg-blue-50"
+                        className="inline-flex h-8 items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 sm:px-3 text-[11px] font-semibold text-blue-700 hover:bg-blue-50"
                       >
-                        <Calendar size={13} /> Meetings
+                        <Calendar size={13} />
+                        <span>Meetings</span>
                       </button>
                     )}
                   </div>
                 </div>
 
-                {/* Messages */}
-                <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/50">
+                {/* Messages Canvas */}
+                <div className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden bg-gradient-to-b from-slate-50/90 via-blue-50/25 to-slate-50/90 px-3 py-3.5 sm:p-4 space-y-3">
                   {messages.map((m) => {
                     const isAdminMsg = m.senderRole === 'admin';
                     return (
                       <div
                         key={m.id}
-                        className={`flex flex-col ${isAdminMsg ? 'items-end' : 'items-start'}`}
+                        className={`flex min-w-0 flex-col ${isAdminMsg ? 'items-end' : 'items-start'}`}
                       >
-                        <span className="text-[10px] text-slate-400 mb-0.5">
+                        <span className="px-1 text-[10px] font-medium text-slate-400 mb-1">
                           {m.senderName || (isAdminMsg ? 'Admin' : 'Client')} •{' '}
                           {m.createdAt ? formatIST(m.createdAt) : 'Now'}
                         </span>
                         <div
-                          className={`max-w-[78%] rounded-2xl px-3.5 py-2.5 text-xs ${isAdminMsg
-                              ? 'bg-blue-600 text-white'
-                              : 'border border-blue-100 bg-white text-slate-800 shadow-sm'
-                            }`}
+                          className={`min-w-0 max-w-[85%] sm:max-w-[75%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-[13px] leading-relaxed ${
+                            isAdminMsg
+                              ? 'rounded-br-sm bg-gradient-to-br from-blue-600 to-blue-700 text-white shadow-sm'
+                              : 'rounded-bl-sm border border-slate-200/80 bg-white text-slate-800 shadow-[0_2px_8px_rgba(15,23,42,0.04)]'
+                          }`}
                         >
                           {m.text && <LinkifiedText text={m.text} onBlueBubble={isAdminMsg} />}
                           {m.audioUrl && (
                             <audio
                               controls
                               src={m.audioUrl}
-                              className="mt-1.5 h-9 max-w-[230px]"
+                              className="mt-1.5 h-9 w-full max-w-[230px]"
                             />
                           )}
                         </div>
@@ -531,15 +559,15 @@ export default function AdminCommunicationPanel({
                   <div ref={endRef} />
                 </div>
 
-                {/* Quick template bar + Reply composer */}
-                <div className="border-t border-blue-100 bg-white p-3 space-y-2">
-                  <div className="flex gap-1.5 overflow-x-auto pb-1">
+                {/* Quick template bar + Native App Pill Composer */}
+                <div className="w-full min-w-0 border-t border-slate-100 bg-white px-2.5 pt-2 pb-2.5 sm:p-3 space-y-2">
+                  <div className="flex w-full min-w-0 items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
                     {templates.slice(0, 4).map((tpl) => (
                       <button
                         key={tpl.id}
                         type="button"
                         onClick={() => setReplyText(tpl.text)}
-                        className="shrink-0 rounded-full border border-blue-200 bg-blue-50/70 px-2.5 py-1 text-[10px] font-semibold text-blue-700 hover:bg-blue-100"
+                        className="shrink-0 rounded-full border border-blue-200/80 bg-blue-50/70 px-2.5 py-1 text-[10px] font-semibold text-blue-700 hover:bg-blue-100 active:scale-95"
                       >
                         + {tpl.title}
                       </button>
@@ -547,40 +575,46 @@ export default function AdminCommunicationPanel({
                   </div>
 
                   {canManage && (
-                    <form onSubmit={handleSendReply} className="flex items-center gap-2">
+                    <form
+                      onSubmit={handleSendReply}
+                      className="flex w-full min-w-0 items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50/90 p-1 focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-500/15"
+                    >
                       <button
                         type="button"
                         onClick={handleToggleVoiceRecord}
                         title={recording ? 'Stop & send voice note' : 'Record voice note (max 20s)'}
-                        className={`flex h-10 shrink-0 items-center gap-1.5 rounded-btn px-3 text-xs font-semibold ${recording
+                        className={`flex h-9 shrink-0 items-center justify-center gap-1 rounded-full px-2.5 text-xs font-semibold transition-colors ${
+                          recording
                             ? 'bg-red-600 text-white animate-pulse'
-                            : 'border border-blue-200 bg-slate-50 text-slate-700 hover:bg-blue-50'
-                          }`}
+                            : 'text-slate-600 hover:bg-blue-50 hover:text-blue-600'
+                        }`}
                       >
-                        {recording ? <Square size={14} /> : <Mic size={15} />}
+                        {recording ? <Square size={14} /> : <Mic size={16} />}
                         {recording && <span>{recordSeconds}s</span>}
                       </button>
                       <input
                         type="text"
                         value={replyText}
                         onChange={(e) => setReplyText(e.target.value)}
-                        placeholder="Reply to client or record a voice note..."
-                        className="min-h-[40px] flex-1 rounded-btn border border-blue-200 bg-slate-50 px-3 text-xs text-slate-900 focus:border-blue-600 focus:bg-white focus:outline-none"
+                        placeholder="Reply or tap mic for voice note..."
+                        className="min-w-0 flex-1 bg-transparent px-1.5 py-1.5 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
                       />
                       <button
                         type="submit"
                         disabled={sending || !replyText.trim()}
-                        className="btn-gold min-h-[40px] px-4 text-xs gap-1 disabled:opacity-50"
+                        aria-label="Send message"
+                        className="flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-blue-600 px-3.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-blue-700 active:scale-95 disabled:opacity-45"
                       >
-                        <Send size={14} /> Send
+                        <Send size={14} />
+                        <span className="hidden sm:inline">Send</span>
                       </button>
                     </form>
                   )}
                 </div>
               </>
             ) : (
-              <div className="flex-1 flex items-center justify-center p-8 text-xs text-slate-500">
-                Select a conversation on the left to read messages and send text or voice replies.
+              <div className="flex-1 flex items-center justify-center p-8 text-xs text-slate-500 text-center">
+                Select a customer conversation to view messages and send text or voice replies.
               </div>
             )}
           </div>

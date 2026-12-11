@@ -71,7 +71,7 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex">
+    <div className="min-h-screen w-full overflow-x-hidden bg-slate-50 text-slate-900 flex">
       {/* Desktop Sidebar */}
       <aside
         className={`hidden md:flex flex-col border-r border-blue-100 bg-white transition-all duration-200 ${collapsed ? 'w-20' : 'w-64'
@@ -132,21 +132,21 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 pb-20 md:pb-0">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-blue-100 bg-white/95 px-4 sm:px-6 backdrop-blur-md">
-          <div className="flex items-center gap-3">
+      <div className="flex-1 flex flex-col min-w-0 w-full">
+        <header className="sticky top-0 z-30 flex h-14 sm:h-16 items-center justify-between border-b border-white/60 ios-liquid-header px-3.5 sm:px-6 md:border-blue-100 md:bg-white/95">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open menu"
-              className="flex h-10 w-10 items-center justify-center rounded-lg border border-blue-200 text-blue-600 md:hidden"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-200 bg-blue-50/70 text-blue-600 md:hidden"
             >
               <Menu size={18} />
             </button>
-            <h1 className="font-heading text-lg font-bold text-slate-900 truncate">{title}</h1>
+            <h1 className="font-heading text-base sm:text-lg font-bold text-slate-900 truncate">{title}</h1>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <Link
               to="/"
               className="hidden sm:inline-flex text-xs font-medium text-slate-600 hover:text-blue-600"
@@ -171,7 +171,7 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
           </div>
         </header>
 
-        <main className="flex-1 p-4 pb-28 sm:p-6 lg:p-8 md:pb-8 max-w-6xl w-full mx-auto">{children}</main>
+        <main className="flex-1 min-w-0 p-3.5 pb-28 sm:p-6 lg:p-8 md:pb-8 max-w-6xl w-full mx-auto">{children}</main>
       </div>
 
       {/* Mobile Drawer */}
