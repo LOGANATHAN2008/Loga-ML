@@ -672,7 +672,7 @@ export default function AdminCommunicationPanel({
                         <Trash2 size={13} />
                       </button>
                     </div>
-                    <p className="mt-2 text-xs text-slate-600 leading-relaxed">{tpl.text}</p>
+                    <p className="mt-2 text-xs text-slate-600 leading-relaxed break-words [overflow-wrap:anywhere]">{tpl.text}</p>
                   </div>
                   <div className="flex flex-wrap gap-1.5 border-t border-blue-100 pt-2.5">
                     <button
@@ -743,7 +743,7 @@ export default function AdminCommunicationPanel({
                       <span className="font-heading font-bold text-slate-900">{ev.name}</span>
                       {ev.contact && <span className="text-slate-500">{ev.contact}</span>}
                     </div>
-                    <p className="text-slate-600">{ev.summary}</p>
+                    <p className="text-slate-600 break-words [overflow-wrap:anywhere]">{ev.summary}</p>
                   </div>
                   <div className="flex items-center gap-2 text-[11px] text-slate-400">
                     <Clock size={12} />

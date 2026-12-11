@@ -367,7 +367,7 @@ export default function AdminShell({
   );
 
   return (
-    <div data-admin-shell="true" className="min-h-screen w-full overflow-x-hidden bg-slate-50 text-slate-900 flex">
+    <div data-admin-shell="true" className="min-h-screen w-full overflow-x-clip bg-slate-50 text-slate-900 flex">
       {/* Desktop Sidebar */}
       <aside
         className={`hidden md:flex flex-col border-r border-blue-100 bg-white transition-all duration-200 ${

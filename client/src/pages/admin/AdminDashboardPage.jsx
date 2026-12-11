@@ -1403,9 +1403,11 @@ export default function AdminDashboardPage() {
                     </div>
 
                     {(b.description || (Array.isArray(b.features) && b.features.length > 0)) && (
-                      <div className="rounded-xl border border-blue-100 bg-blue-50/40 p-3.5 text-xs space-y-2">
+                      <div className="w-full min-w-0 rounded-xl border border-blue-100 bg-blue-50/40 p-3.5 text-xs space-y-2">
                         {b.description && (
-                          <p className="leading-relaxed text-slate-700">{b.description}</p>
+                          <p className="leading-relaxed text-slate-700 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+                            {b.description}
+                          </p>
                         )}
                         <div className="flex flex-wrap items-center gap-1.5">
                           {(b.features || []).map((feat) => (
@@ -1578,7 +1580,7 @@ export default function AdminDashboardPage() {
                       <StatusBadge status={r.isApproved ? 'approved' : 'pending'} />
                     )}
                   </div>
-                  <p className="text-xs text-slate-600">{r.comment}</p>
+                  <p className="text-xs text-slate-600 break-words [overflow-wrap:anywhere]">{r.comment}</p>
                 </div>
               ))
             )}

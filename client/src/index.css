@@ -28,12 +28,16 @@
 
   html {
     scroll-behavior: smooth;
+    overflow-x: clip;
+    max-width: 100%;
   }
 
   body {
     background-color: rgb(var(--color-bg));
     color: rgb(var(--color-text));
     font-family: var(--font-body);
+    overflow-x: clip;
+    max-width: 100%;
   }
 
   h1,
@@ -279,7 +283,7 @@
   }
 
   .card-luxury {
-    @apply rounded-card border border-blue-200/80 bg-white shadow-card ease-out;
+    @apply min-w-0 max-w-full rounded-card border border-blue-200/80 bg-white shadow-card ease-out;
     transition: transform var(--anim-speed) ease-out, border-color var(--anim-speed) ease-out,
       box-shadow var(--anim-speed) ease-out;
   }

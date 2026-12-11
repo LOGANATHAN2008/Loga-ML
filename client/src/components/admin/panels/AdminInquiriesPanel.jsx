@@ -118,9 +118,9 @@ export default function AdminInquiriesPanel({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="w-full min-w-0 max-w-full space-y-4 sm:space-y-5 overflow-hidden">
       {/* Live Sync Status Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-blue-200 bg-white px-5 py-3.5 shadow-card">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-blue-200 bg-white px-4 py-3 sm:px-5 sm:py-3.5 shadow-card">
         <div className="flex flex-wrap items-center gap-2.5 text-xs">
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold ${
@@ -169,15 +169,15 @@ export default function AdminInquiriesPanel({
           />
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           {['all', 'new', 'in_progress', 'replied', 'archived'].map((st) => (
             <button
               key={st}
               type="button"
               onClick={() => setStatusFilter(st)}
-              className={`min-h-[36px] rounded-btn px-3 text-xs font-medium capitalize transition-colors ${
+              className={`min-h-[36px] shrink-0 rounded-full px-3.5 text-xs font-medium capitalize transition-colors ${
                 statusFilter === st
-                  ? 'bg-blue-600 text-white font-semibold'
+                  ? 'bg-blue-600 text-white font-semibold shadow-sm'
                   : 'border border-blue-200 bg-white text-slate-600 hover:text-blue-600'
               }`}
             >
@@ -207,19 +207,19 @@ export default function AdminInquiriesPanel({
             return (
               <div
                 key={item.id}
-                className={`card-luxury p-5 space-y-4 ${
+                className={`card-luxury w-full min-w-0 overflow-hidden p-4 sm:p-5 space-y-3.5 sm:space-y-4 ${
                   isNewLive ? 'ring-2 ring-emerald-500/40 border-emerald-400' : ''
                 }`}
               >
-                <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                  <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between min-w-0">
+                  <div className="space-y-1.5 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
                       {isNewLive && (
                         <span className="rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-bold uppercase text-white">
                           NEW
                         </span>
                       )}
-                      <span className="font-heading text-sm font-bold text-slate-900">
+                      <span className="font-heading text-sm font-bold text-slate-900 break-words [overflow-wrap:anywhere]">
                         {item.name}
                       </span>
                       <StatusBadge status={effectiveStatus} />
@@ -228,19 +228,19 @@ export default function AdminInquiriesPanel({
                       </span>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 min-w-0">
                       <a
                         href={`mailto:${item.email}`}
-                        className="inline-flex items-center gap-1 hover:text-blue-600"
+                        className="inline-flex min-w-0 max-w-full items-center gap-1 hover:text-blue-600"
                       >
-                        <Mail size={13} className="text-blue-600" />
-                        <span>{item.email}</span>
+                        <Mail size={13} className="text-blue-600 shrink-0" />
+                        <span className="truncate [overflow-wrap:anywhere]">{item.email}</span>
                       </a>
                       <a
                         href={`tel:${item.phone}`}
-                        className="inline-flex items-center gap-1 font-medium text-slate-800 hover:text-blue-600"
+                        className="inline-flex items-center gap-1 font-medium text-slate-800 hover:text-blue-600 shrink-0"
                       >
-                        <Phone size={13} className="text-blue-600" />
+                        <Phone size={13} className="text-blue-600 shrink-0" />
                         <span>{item.phone}</span>
                       </a>
                     </div>
@@ -303,7 +303,7 @@ export default function AdminInquiriesPanel({
                 </div>
 
                 {/* Message Body */}
-                <div className="rounded-xl border border-blue-100 bg-blue-50/40 p-3.5 text-xs leading-relaxed text-slate-800 whitespace-pre-wrap">
+                <div className="w-full min-w-0 rounded-xl border border-blue-100 bg-blue-50/40 p-3.5 text-xs leading-relaxed text-slate-800 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
                   {item.message}
                 </div>
 
