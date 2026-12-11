@@ -21,9 +21,97 @@ export const PORTFOLIO_PROJECTS = [
     ],
     imageUrl:
       'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=85',
-    liveUrl: '/templates/hotel-01/index.html',
+    liveUrl: '/hotel-01',
     githubUrl: SITE.github,
     accent: 'from-amber-100 via-yellow-50 to-white',
+  },
+  {
+    id: 'hotel-02',
+    slug: 'hotel-02',
+    templateId: 'hotel-02',
+    isActive: true,
+    title: 'Azure Bay Horizon Resort (3D)',
+    category: 'Templates',
+    tagline: '3D Oceanfront Infinity Resort & Yacht Club (hotel-02)',
+    description:
+      'Interactive Three.js WebGL wave hero showcase paired with beachfront resort suites, yacht excursions, gallery filters, and concierge inquiry form.',
+    stack: ['HTML5', 'Three.js 3D', 'WebGL', '3D Interactive Neon', 'Responsive'],
+    highlights: [
+      'Interactive Three.js 3D wave horizon canvas with smooth mobile fallback',
+      'Instant short link preview at book.loganathanm.in/hotel-02',
+      'Full 10-section view-only hospitality template with inquiry pre-fill',
+    ],
+    imageUrl:
+      'https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1000&q=80',
+    liveUrl: '/hotel-02',
+    githubUrl: SITE.github,
+    accent: 'from-sky-100 via-indigo-50 to-white',
+  },
+  {
+    id: 'school-01',
+    slug: 'school-01',
+    templateId: 'school-01',
+    isActive: true,
+    title: 'Oakridge International Academy',
+    category: 'Templates',
+    tagline: 'Royal Academic K-12 Discovery Campus (school-01)',
+    description:
+      'Classic trust-focused school showcase featuring admissions highlights, STEM & athletics pillars, campus tour gallery, academic tracks, and parent reviews.',
+    stack: ['HTML5', 'CSS3', 'JavaScript', 'Royal Navy & Gold', 'Responsive'],
+    highlights: [
+      'Complete school showcase ready at book.loganathanm.in/school-01',
+      'Clear grade-level structure, parent testimonials, and tour request form',
+      'Mobile-first responsive navigation and gallery lightbox',
+    ],
+    imageUrl:
+      'https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=1400&q=80',
+    liveUrl: '/school-01',
+    githubUrl: SITE.github,
+    accent: 'from-blue-100 via-amber-50 to-white',
+  },
+  {
+    id: 'college-02',
+    slug: 'college-02',
+    templateId: 'college-02',
+    isActive: true,
+    title: 'NovaAI University of Computing (3D)',
+    category: 'Templates',
+    tagline: '3D Interactive AI Research & Robotics Degree Hub (college-02)',
+    description:
+      'Futuristic 3D torus hero experience tailored for engineering universities, AI degree programs, placement stats, research labs, and admissions inquiries.',
+    stack: ['HTML5', 'Three.js 3D', 'WebGL', '3D Interactive Neon', 'Responsive'],
+    highlights: [
+      'Interactive 3D AI torus hero scene built with Three.js',
+      'Shareable directly via book.loganathanm.in/college-02',
+      'Undergraduate, management, and research fee structure showcase',
+    ],
+    imageUrl:
+      'https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1400&q=80',
+    liveUrl: '/college-02',
+    githubUrl: SITE.github,
+    accent: 'from-cyan-100 via-blue-50 to-white',
+  },
+  {
+    id: 'portfolio-01',
+    slug: 'portfolio-01',
+    templateId: 'portfolio-01',
+    isActive: true,
+    title: 'Logan M — 3D Full-Stack Lab',
+    category: 'Templates',
+    tagline: 'Interactive Three.js & AI Product Engineer (portfolio-01)',
+    description:
+      'High-impact personal developer & agency 3D portfolio featuring interactive geometry canvas, case studies, service pillars, sprint packages, and project inquiry.',
+    stack: ['HTML5', 'Three.js 3D', 'WebGL', '3D Interactive Neon', 'Responsive'],
+    highlights: [
+      'Interactive Three.js 3D hero with pointer parallax',
+      'Live preview at book.loganathanm.in/portfolio-01',
+      'Built for developers, designers, and founders to showcase case studies',
+    ],
+    imageUrl:
+      'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1400&q=80',
+    liveUrl: '/portfolio-01',
+    githubUrl: SITE.github,
+    accent: 'from-indigo-100 via-sky-50 to-white',
   },
   {
     id: 'exampro-dsu',

@@ -1,20 +1,29 @@
 import {
+  Box,
   Calendar,
+  Check,
   CheckCircle2,
+  Copy,
   ExternalLink,
   Eye,
   Monitor,
+  Search,
   Smartphone,
   Sparkles,
   Tablet,
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom';
-import FadeUp from '../components/ui/FadeUp';
 import SectionHeading from '../components/ui/SectionHeading';
-import { TEMPLATE_CATEGORIES, WEBSITE_TEMPLATES } from '../data/templates';
+import {
+  TEMPLATE_CATEGORIES,
+  TOTAL_TEMPLATES_COUNT,
+  WEBSITE_TEMPLATES,
+} from '../data/templatesCatalog';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { renderTemplateHtml } from '../templates/renderTemplateHtml';
 
 const VIEWPORT_OPTIONS = [
   { id: 'desktop', label: 'Desktop', icon: Monitor, widthClass: 'w-full' },
@@ -22,22 +31,58 @@ const VIEWPORT_OPTIONS = [
   { id: 'mobile', label: 'Mobile', icon: Smartphone, widthClass: 'w-full max-w-[390px]' },
 ];
 
+const BATCH_SIZE = 24;
+
 export default function TemplatesPage() {
   usePageMeta({
-    title: 'Website Templates — Live Demo Showcase',
+    title: `${TOTAL_TEMPLATES_COUNT}+ Website & 3D Interactive Templates`,
     description:
-      'Browse and preview ready-to-customize business website templates including luxury hotels, portfolios, clinics, and stores by Loga ML.',
+      'Browse and live-preview 108+ Standard and 3D interactive Three.js templates for Hotels, Schools, Colleges, Portfolios, Businesses, Restaurants, Hospitals, Gyms & Stores.',
     canonicalPath: '/templates',
   });
 
   const [category, setCategory] = useState('All');
+  const [typeFilter, setTypeFilter] = useState('all'); // 'all' | '3d' | 'classic'
+  const [query, setQuery] = useState('');
+  const [visibleCount, setVisibleCount] = useState(BATCH_SIZE);
   const [previewTpl, setPreviewTpl] = useState(null);
   const [viewport, setViewport] = useState('desktop');
+  const [copiedId, setCopiedId] = useState('');
+
+  const categoryCounts = useMemo(() => {
+    const map = { All: WEBSITE_TEMPLATES.length };
+    for (const t of WEBSITE_TEMPLATES) {
+      map[t.category] = (map[t.category] || 0) + 1;
+    }
+    return map;
+  }, []);
+
+  const total3dCount = useMemo(
+    () => WEBSITE_TEMPLATES.filter((t) => t.is3d).length,
+    []
+  );
 
   const filtered = useMemo(() => {
-    if (category === 'All') return WEBSITE_TEMPLATES;
-    return WEBSITE_TEMPLATES.filter((t) => t.category === category);
-  }, [category]);
+    const q = query.trim().toLowerCase();
+    return WEBSITE_TEMPLATES.filter((t) => {
+      if (category !== 'All' && t.category !== category) return false;
+      if (typeFilter === '3d' && !t.is3d) return false;
+      if (typeFilter === 'classic' && t.is3d) return false;
+      if (!q) return true;
+      return (
+        t.id.toLowerCase().includes(q) ||
+        t.title.toLowerCase().includes(q) ||
+        t.category.toLowerCase().includes(q) ||
+        t.style.toLowerCase().includes(q) ||
+        t.city.toLowerCase().includes(q) ||
+        t.tagline.toLowerCase().includes(q)
+      );
+    });
+  }, [category, typeFilter, query]);
+
+  useEffect(() => {
+    setVisibleCount(BATCH_SIZE);
+  }, [category, typeFilter, query]);
 
   useEffect(() => {
     if (!previewTpl) return undefined;
@@ -48,21 +93,84 @@ export default function TemplatesPage() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [previewTpl]);
 
+  const previewHtml = useMemo(() => {
+    if (!previewTpl || previewTpl.id === 'hotel-01') return '';
+    return renderTemplateHtml(previewTpl);
+  }, [previewTpl]);
+
+  const visibleTemplates = filtered.slice(0, visibleCount);
   const activeVp = VIEWPORT_OPTIONS.find((v) => v.id === viewport) || VIEWPORT_OPTIONS[0];
+
+  const handleCopyShortUrl = async (tpl) => {
+    const url = `${window.location.origin}/${tpl.id}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedId(tpl.id);
+      toast.success(`Copied ${url.replace(/^https?:\/\//, '')}`);
+      window.setTimeout(() => setCopiedId((prev) => (prev === tpl.id ? '' : prev)), 2000);
+    } catch {
+      toast.error('Unable to copy link.');
+    }
+  };
 
   return (
     <section className="section-luxury">
       <div className="container-luxury">
         <SectionHeading
           as="h1"
-          eyebrow="Demo Templates"
-          title="Interactive Website Templates"
-          description="Explore live, responsive website blueprints you can customize with your brand colors, content, booking, and payments."
+          eyebrow={`${TOTAL_TEMPLATES_COUNT}+ Ready Templates`}
+          title="Standard &amp; 3D Interactive Website Templates"
+          description="Explore view-only demos across Hotels, Schools, Colleges, Portfolios, Businesses, Restaurants, Hospitals, Gyms &amp; E-commerce — every template has a short shareable link like /hotel-01 or /school-01."
         />
+
+        {/* Search + 3D / Standard Switcher */}
+        <div className="mb-6 flex flex-col gap-3 rounded-card border border-blue-200 bg-white p-4 shadow-sm md:flex-row md:items-center md:justify-between">
+          <div className="relative flex-1">
+            <Search
+              size={16}
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search 108 templates (e.g. hotel-01, college, 3d, restaurant, school, gym)..."
+              aria-label="Search templates"
+              className="min-h-[44px] w-full rounded-btn border border-blue-200 bg-slate-50 pl-10 pr-4 text-sm text-slate-900 focus:border-blue-600 focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {[
+              { id: 'all', label: `All (${TOTAL_TEMPLATES_COUNT})` },
+              { id: '3d', label: `3D Interactive (${total3dCount})`, icon: Box },
+              { id: 'classic', label: `Classic & Luxury (${TOTAL_TEMPLATES_COUNT - total3dCount})` },
+            ].map((opt) => {
+              const Icon = opt.icon;
+              const active = typeFilter === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setTypeFilter(opt.id)}
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-btn px-3.5 text-xs font-semibold transition-all ${
+                    active
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'border border-blue-200 bg-blue-50/50 text-slate-700 hover:bg-blue-50'
+                  }`}
+                >
+                  {Icon && <Icon size={14} aria-hidden="true" />}
+                  <span>{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
         {/* Category Filter Chips */}
         <div
-          className="mb-10 flex flex-wrap items-center justify-center gap-2.5"
+          className="mb-9 flex flex-wrap items-center justify-center gap-2"
           role="group"
           aria-label="Filter templates by business category"
         >
@@ -74,30 +182,68 @@ export default function TemplatesPage() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setCategory(cat)}
-                className={`min-h-[42px] rounded-btn px-5 py-2 text-sm font-medium transition-all ${
+                className={`min-h-[38px] rounded-full px-4 py-1.5 text-xs font-semibold transition-all ${
                   active
-                    ? 'bg-blue-600 text-white font-semibold shadow-card'
+                    ? 'bg-blue-600 text-white shadow-sm'
                     : 'border border-blue-200 bg-white text-slate-600 hover:border-blue-500 hover:text-blue-600'
                 }`}
               >
-                {cat}
+                {cat} ({categoryCounts[cat] || 0})
               </button>
             );
           })}
         </div>
 
+        {/* Results Status */}
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+          <span>
+            Showing <strong className="text-slate-900">{visibleTemplates.length}</strong> of{' '}
+            <strong className="text-slate-900">{filtered.length}</strong> matching templates
+          </span>
+          {(category !== 'All' || typeFilter !== 'all' || query) && (
+            <button
+              type="button"
+              onClick={() => {
+                setCategory('All');
+                setTypeFilter('all');
+                setQuery('');
+              }}
+              className="font-semibold text-blue-600 hover:underline"
+            >
+              Reset all filters
+            </button>
+          )}
+        </div>
+
         {/* Template Grid */}
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((tpl, idx) => (
-            <FadeUp key={tpl.id} delay={idx * 0.05}>
-              <article className="card-luxury overflow-hidden flex flex-col justify-between h-full">
+        {visibleTemplates.length === 0 ? (
+          <div className="rounded-card border border-blue-200 bg-white p-12 text-center shadow-card">
+            <p className="font-heading text-lg font-bold text-slate-900">
+              No templates match &ldquo;{query}&rdquo;
+            </p>
+            <p className="mt-1 text-sm text-slate-600">
+              Try searching for Hotel, College, School, Portfolio, Gym, Hospital, or 3D.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {visibleTemplates.map((tpl) => (
+              <article
+                key={tpl.id}
+                className="card-luxury overflow-hidden flex flex-col justify-between h-full transition-transform duration-200 hover:-translate-y-1"
+              >
                 <div>
                   {/* Cover Preview Frame */}
-                  <div className="relative h-52 overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-amber-950 border-b border-blue-100">
+                  <div
+                    className="relative h-48 overflow-hidden border-b border-blue-100"
+                    style={{
+                      background: `linear-gradient(135deg, ${tpl.styleConfig.bgCanvas}, ${tpl.styleConfig.bgElevated})`,
+                    }}
+                  >
                     {tpl.previewImage && (
                       <img
                         src={tpl.previewImage}
-                        alt={`${tpl.title} live website template preview`}
+                        alt={`${tpl.title} ${tpl.category} template preview`}
                         loading="lazy"
                         onError={(e) => {
                           e.currentTarget.style.display = 'none';
@@ -105,20 +251,29 @@ export default function TemplatesPage() {
                         className="h-full w-full object-cover opacity-85 transition-transform duration-500 hover:scale-105"
                       />
                     )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/25 to-transparent p-4 flex flex-col justify-between">
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/30 to-transparent p-4 flex flex-col justify-between">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-bold text-slate-900">
-                          {tpl.category}
-                        </span>
-                        <span className="rounded-full border border-amber-300/60 bg-slate-950/80 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-300">
-                          {tpl.templateId}
+                        <div className="flex items-center gap-1.5">
+                          <span className="rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-bold text-slate-900">
+                            {tpl.category}
+                          </span>
+                          {tpl.is3d && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-cyan-500 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-950 shadow-sm">
+                              <Box size={11} aria-hidden="true" />
+                              3D
+                            </span>
+                          )}
+                        </div>
+                        <span className="rounded-full border border-amber-300/60 bg-slate-950/85 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-amber-300">
+                          /{tpl.id}
                         </span>
                       </div>
+
                       <div>
                         <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-300">
-                          {tpl.style}
+                          {tpl.style} • {tpl.city}
                         </p>
-                        <h2 className="font-heading text-xl font-bold text-white leading-tight">
+                        <h2 className="font-heading text-lg font-bold text-white leading-tight">
                           {tpl.title}
                         </h2>
                       </div>
@@ -126,37 +281,51 @@ export default function TemplatesPage() {
                   </div>
 
                   {/* Body */}
-                  <div className="p-6 space-y-4">
+                  <div className="p-5 space-y-3.5">
                     <p className="text-xs font-semibold text-blue-600">{tpl.tagline}</p>
-                    <p className="text-sm leading-relaxed text-slate-600">{tpl.description}</p>
+                    <p className="text-xs leading-relaxed text-slate-600 line-clamp-2">
+                      {tpl.description}
+                    </p>
 
-                    {/* Color Palette + Fonts */}
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-100 bg-blue-50/50 px-3.5 py-2.5">
+                    {/* Shareable Short Link Bar */}
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-blue-100 bg-slate-50 px-3 py-2 text-[11px]">
+                      <span className="truncate font-mono text-slate-700">
+                        book.loganathanm.in/{tpl.id}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyShortUrl(tpl)}
+                        className="inline-flex shrink-0 items-center gap-1 font-semibold text-blue-600 hover:underline"
+                      >
+                        {copiedId === tpl.id ? <Check size={12} /> : <Copy size={12} />}
+                        <span>{copiedId === tpl.id ? 'Copied' : 'Copy'}</span>
+                      </button>
+                    </div>
+
+                    {/* Palette + Fonts */}
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
                       <div className="flex items-center gap-1.5" aria-label="Color palette">
                         {(tpl.palette || []).map((hex) => (
                           <span
                             key={hex}
                             title={hex}
-                            className="h-4 w-4 rounded-full border border-slate-300 shadow-xs"
+                            className="h-3.5 w-3.5 rounded-full border border-slate-300"
                             style={{ backgroundColor: hex }}
                           />
                         ))}
                       </div>
-                      <span className="text-[11px] font-medium text-slate-600">
-                        {(tpl.fonts || []).join(' + ')}
-                      </span>
+                      <span className="truncate">{(tpl.fonts || []).join(' + ')}</span>
                     </div>
 
-                    {/* Highlights */}
-                    <ul className="space-y-1.5 text-xs text-slate-600">
-                      {(tpl.highlights || []).slice(0, 3).map((item) => (
-                        <li key={item} className="flex items-start gap-2">
+                    <ul className="space-y-1 text-[11px] text-slate-600">
+                      {(tpl.highlights || []).slice(0, 2).map((item) => (
+                        <li key={item} className="flex items-start gap-1.5">
                           <CheckCircle2
-                            size={14}
+                            size={13}
                             className="mt-0.5 shrink-0 text-blue-600"
                             aria-hidden="true"
                           />
-                          <span>{item}</span>
+                          <span className="line-clamp-1">{item}</span>
                         </li>
                       ))}
                     </ul>
@@ -164,53 +333,67 @@ export default function TemplatesPage() {
                 </div>
 
                 {/* Card Actions */}
-                <div className="border-t border-blue-100 bg-slate-50/60 p-4 flex flex-wrap items-center gap-2">
+                <div className="border-t border-blue-100 bg-slate-50/70 p-3.5 flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => {
                       setViewport('desktop');
                       setPreviewTpl(tpl);
                     }}
-                    className="btn-gold min-h-[42px] flex-1 gap-1.5 text-xs"
+                    className="btn-gold min-h-[40px] flex-1 gap-1.5 text-xs"
                   >
-                    <Eye size={15} />
+                    <Eye size={14} />
                     <span>Live Preview</span>
                   </button>
 
-                  <a
-                    href={tpl.demoUrl}
+                  <Link
+                    to={`/${tpl.id}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    title="Open fullscreen template demo"
-                    className="inline-flex h-[42px] items-center justify-center gap-1.5 rounded-btn border border-blue-200 bg-white px-3 text-xs font-semibold text-blue-700 hover:border-blue-500 hover:bg-blue-50"
+                    title={`Open book.loganathanm.in/${tpl.id}`}
+                    className="inline-flex h-[40px] items-center justify-center gap-1.5 rounded-btn border border-blue-200 bg-white px-3 text-xs font-semibold text-blue-700 hover:border-blue-500 hover:bg-blue-50"
                   >
                     <ExternalLink size={14} />
-                    <span>New Tab</span>
-                  </a>
+                    <span>Open</span>
+                  </Link>
 
                   <Link
                     to={`/book?websiteType=Website%20Development&template=${encodeURIComponent(
-                      tpl.templateId
+                      tpl.id
                     )}`}
-                    className="btn-gold-outline w-full min-h-[40px] gap-1.5 text-xs"
+                    className="btn-gold-outline w-full min-h-[38px] gap-1.5 text-xs"
                   >
-                    <Sparkles size={14} />
+                    <Sparkles size={13} />
                     <span>Order This Template</span>
                   </Link>
                 </div>
               </article>
-            </FadeUp>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
+
+        {/* Load More Pagination */}
+        {visibleCount < filtered.length && (
+          <div className="mt-10 text-center">
+            <button
+              type="button"
+              onClick={() => setVisibleCount((prev) => prev + BATCH_SIZE)}
+              className="btn-gold-outline min-h-[46px] px-7 text-sm"
+            >
+              Show More Templates ({filtered.length - visibleCount} remaining)
+            </button>
+          </div>
+        )}
 
         {/* Bottom CTA */}
         <div className="mt-14 rounded-card border border-blue-200 bg-gradient-to-br from-blue-50 via-white to-indigo-50 p-7 sm:p-10 text-center shadow-card">
           <h2 className="font-heading text-2xl font-bold text-slate-900">
-            Want This Customized for Your Business?
+            Want Any Template Customized With Your Brand?
           </h2>
           <p className="mx-auto mt-2 max-w-xl text-sm text-slate-600">
-            We tailor every template with your brand logo, domain, WhatsApp integration, Razorpay
-            checkout, and live project tracking dashboard.
+            Tell us your template code (like <strong>hotel-01</strong>,{' '}
+            <strong>college-02</strong>, or <strong>portfolio-01</strong>) and we will connect your
+            domain, booking, WhatsApp, and Razorpay payments.
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             <Link to="/book" className="btn-gold min-h-[44px] gap-2">
@@ -232,21 +415,26 @@ export default function TemplatesPage() {
           aria-modal="true"
           aria-labelledby="tpl-preview-title"
         >
-          {/* Preview Top Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-slate-900 px-4 py-3 text-white">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className="rounded bg-amber-400/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-300">
-                  {previewTpl.templateId}
+                  /{previewTpl.id}
                 </span>
+                {previewTpl.is3d && (
+                  <span className="rounded bg-cyan-500/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-cyan-300">
+                    3D WebGL
+                  </span>
+                )}
                 <h2 id="tpl-preview-title" className="truncate font-heading text-sm sm:text-base font-bold">
                   {previewTpl.title}
                 </h2>
               </div>
-              <p className="text-[11px] text-slate-400 truncate">{previewTpl.style}</p>
+              <p className="text-[11px] text-slate-400 truncate">
+                {previewTpl.category} • {previewTpl.style} • {previewTpl.city}
+              </p>
             </div>
 
-            {/* Viewport Switcher (Desktop / Tablet / Mobile) */}
             <div className="hidden md:flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 p-1">
               {VIEWPORT_OPTIONS.map((vp) => {
                 const Icon = vp.icon;
@@ -268,18 +456,18 @@ export default function TemplatesPage() {
             </div>
 
             <div className="flex items-center gap-2">
-              <a
-                href={previewTpl.demoUrl}
+              <Link
+                to={`/${previewTpl.id}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-100 hover:bg-slate-700"
               >
                 <ExternalLink size={14} />
                 <span className="hidden sm:inline">Open Fullscreen</span>
-              </a>
+              </Link>
               <Link
                 to={`/book?websiteType=Website%20Development&template=${encodeURIComponent(
-                  previewTpl.templateId
+                  previewTpl.id
                 )}`}
                 onClick={() => setPreviewTpl(null)}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-3.5 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300"
@@ -298,16 +486,23 @@ export default function TemplatesPage() {
             </div>
           </div>
 
-          {/* Embedded Template Frame */}
           <div className="flex-1 overflow-auto p-2 sm:p-4 flex justify-center">
             <div
               className={`${activeVp.widthClass} h-full min-h-[75vh] overflow-hidden rounded-2xl border border-slate-700 bg-slate-950 shadow-2xl transition-all duration-300`}
             >
-              <iframe
-                src={previewTpl.demoUrl}
-                title={`${previewTpl.title} Interactive Demo`}
-                className="h-full w-full border-0 bg-slate-950"
-              />
+              {previewTpl.id === 'hotel-01' ? (
+                <iframe
+                  src="/templates/hotel-01/index.html"
+                  title={`${previewTpl.title} Interactive Demo`}
+                  className="h-full w-full border-0 bg-slate-950"
+                />
+              ) : (
+                <iframe
+                  srcDoc={previewHtml}
+                  title={`${previewTpl.title} Interactive Demo`}
+                  className="h-full w-full border-0 bg-slate-950"
+                />
+              )}
             </div>
           </div>
         </div>

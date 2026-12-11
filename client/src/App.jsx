@@ -22,6 +22,7 @@ const PortfolioPage = lazy(() => import('./pages/PortfolioPage'));
 const ServiceDetailsPage = lazy(() => import('./pages/ServiceDetailsPage'));
 const ServicesPage = lazy(() => import('./pages/ServicesPage'));
 const SitemapPage = lazy(() => import('./pages/SitemapPage'));
+const TemplateViewerPage = lazy(() => import('./pages/TemplateViewerPage'));
 const TemplatesPage = lazy(() => import('./pages/TemplatesPage'));
 const TestimonialsPage = lazy(() => import('./pages/TestimonialsPage'));
 const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage'));
@@ -226,6 +227,10 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+
+          {/* Short & Standalone Template Preview Routes (e.g. /hotel-01, /college-01, /portfolio-01) */}
+          <Route path="/templates/:templateSlug" element={<TemplateViewerPage />} />
+          <Route path="/:templateSlug" element={<TemplateViewerPage />} />
 
           {/* 404 */}
           <Route path="*" element={<PublicLayout><NotFoundPage /></PublicLayout>} />
