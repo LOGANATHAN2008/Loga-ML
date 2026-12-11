@@ -559,11 +559,11 @@ export default function AdminPackagesPanel({ canManage = true }) {
                 </div>
 
                 {canManage && (
-                  <div className="flex flex-wrap items-center gap-2 border-t border-blue-100 pt-3">
+                  <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center border-t border-blue-100 pt-3">
                     <button
                       type="button"
                       onClick={() => startEdit(pkg)}
-                      className="btn-gold-outline min-h-[34px] px-3 py-1 text-xs gap-1"
+                      className="col-span-2 sm:col-span-1 btn-gold-outline min-h-[38px] sm:min-h-[34px] px-3 py-1 text-xs gap-1"
                     >
                       <Pencil size={13} />
                       <span>Edit Price / Features</span>
@@ -573,7 +573,7 @@ export default function AdminPackagesPanel({ canManage = true }) {
                       type="button"
                       disabled={busy || pkg.isFeatured}
                       onClick={() => handleSetMostPopular(pkg)}
-                      className="btn-gold-outline min-h-[34px] px-3 py-1 text-xs gap-1 disabled:opacity-50"
+                      className="btn-gold-outline min-h-[38px] sm:min-h-[34px] px-3 py-1 text-xs gap-1 disabled:opacity-50"
                     >
                       <Star size={13} />
                       <span>{pkg.isFeatured ? 'Most Popular' : 'Set Most Popular'}</span>
@@ -583,7 +583,7 @@ export default function AdminPackagesPanel({ canManage = true }) {
                       type="button"
                       disabled={busy}
                       onClick={() => handleToggleActive(pkg)}
-                      className={`inline-flex min-h-[34px] items-center gap-1 rounded-btn border px-3 py-1 text-xs font-semibold ${
+                      className={`inline-flex min-h-[38px] sm:min-h-[34px] items-center justify-center gap-1 rounded-btn border px-3 py-1 text-xs font-semibold ${
                         active
                           ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
                           : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
@@ -597,9 +597,10 @@ export default function AdminPackagesPanel({ canManage = true }) {
                       type="button"
                       onClick={() => setDeleteTarget(pkg)}
                       aria-label={`Delete package ${pkg.name}`}
-                      className="ml-auto inline-flex h-8 w-8 items-center justify-center rounded-btn border border-red-200 bg-white text-red-600 hover:bg-red-50"
+                      className="col-span-2 sm:col-span-1 sm:ml-auto inline-flex min-h-[38px] sm:h-8 sm:w-8 items-center justify-center gap-1.5 rounded-btn border border-red-200 bg-red-50/50 sm:bg-white text-xs font-semibold text-red-600 hover:bg-red-50"
                     >
                       <Trash2 size={14} />
+                      <span className="sm:hidden">Delete Package</span>
                     </button>
                   </div>
                 )}

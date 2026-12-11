@@ -12,6 +12,7 @@ import {
   HelpCircle,
   Image,
   KeyRound,
+  LayoutGrid,
   LogOut,
   Megaphone,
   Menu,
@@ -122,6 +123,32 @@ export default function AdminShell({
   const [searchOpen, setSearchOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [globalQuery, setGlobalQuery] = useState('');
+
+  const quickNavItems = useMemo(() => {
+    const preferredIds = [
+      'analytics',
+      'bookings',
+      'inquiries',
+      'communication',
+      'projects',
+      'payments',
+      'orders',
+      'invoices',
+      'packages',
+      'offers',
+      'festivals',
+      'ad_generator',
+      'users',
+      'settings_site',
+      'settings_theme',
+    ];
+    const flat = visibleGroups.flatMap((g) => g.items);
+    const ordered = preferredIds
+      .map((id) => flat.find((item) => item.id === id))
+      .filter(Boolean);
+    const rest = flat.filter((item) => !preferredIds.includes(item.id));
+    return [...ordered, ...rest];
+  }, [visibleGroups]);
 
   const effectiveAdminRole = adminRole || 'owner';
 
@@ -392,34 +419,77 @@ export default function AdminShell({
         </div>
       </aside>
 
-      {/* Mobile Drawer */}
+      {/* Mobile Slide-Over Drawer (Native App Sheet) */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex md:hidden">
           <div
-            className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm"
+            className="fixed inset-0 bg-slate-950/55 backdrop-blur-sm"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative z-10 flex w-72 flex-col bg-white border-r border-blue-200">
-            <div className="flex h-16 items-center justify-between border-b border-blue-100 px-4">
-              <BrandLogo size="sm" subtitle="ADMIN STUDIO" />
-              <button
-                type="button"
-                onClick={() => setMobileOpen(false)}
-                aria-label="Close sidebar"
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-blue-200 text-blue-600"
-              >
-                <X size={18} />
-              </button>
+          <aside className="relative z-10 flex w-[85vw] max-w-xs flex-col bg-white rounded-r-3xl shadow-2xl overflow-hidden border-r border-blue-200">
+            {/* Mobile Drawer Brand + Admin Profile Card */}
+            <div className="bg-gradient-to-br from-blue-700 via-blue-600 to-blue-700 p-4 text-white">
+              <div className="flex items-center justify-between gap-2 mb-4">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 backdrop-blur-sm border border-white/20">
+                    <BrandMark className="h-6 w-6" />
+                  </div>
+                  <div>
+                    <p className="font-heading text-sm font-bold leading-tight">
+                      {site?.brand || 'Loga ML'}
+                    </p>
+                    <p className="text-[10px] font-semibold uppercase tracking-widest text-blue-100">
+                      Admin Studio
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileOpen(false)}
+                  aria-label="Close sidebar"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 text-white hover:bg-white/25"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 rounded-2xl bg-white/10 p-2.5 border border-white/15">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <UserAvatar
+                    profile={profile}
+                    firebaseUser={firebaseUser}
+                    size={36}
+                    className="h-9 w-9 shrink-0 ring-2 ring-white/40"
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-bold text-white">{displayName}</p>
+                    <span className="inline-block rounded-full bg-white/20 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
+                      {effectiveAdminRole}
+                    </span>
+                  </div>
+                </div>
+                <a
+                  href="/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-white px-2.5 py-1.5 text-[11px] font-bold text-blue-700 shadow-sm"
+                >
+                  <ExternalLink size={12} />
+                  <span>Site</span>
+                </a>
+              </div>
             </div>
+
             {renderSidebarLinks(true)}
-            <div className="border-t border-blue-100 p-3">
+
+            <div className="border-t border-blue-100 p-3 bg-slate-50/70">
               <button
                 type="button"
                 onClick={handleLogout}
-                className="flex min-h-[42px] w-full items-center gap-2 rounded-btn px-3 text-xs font-semibold text-red-600 hover:bg-red-50"
+                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 text-xs font-bold text-red-600 active:scale-[0.99]"
               >
                 <LogOut size={16} />
-                <span>Logout</span>
+                <span>Sign Out</span>
               </button>
             </div>
           </aside>
@@ -428,91 +498,185 @@ export default function AdminShell({
 
       {/* Main Column */}
       <div className="flex flex-1 flex-col min-w-0">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-blue-100 bg-white/95 px-4 sm:px-6 backdrop-blur">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={() => setMobileOpen(true)}
-              aria-label="Open admin menu"
-              className="flex h-10 w-10 items-center justify-center rounded-btn border border-blue-200 bg-white text-blue-600 md:hidden"
-            >
-              <Menu size={18} />
-            </button>
+        <header className="sticky top-0 z-30 border-b border-blue-100 bg-white/95 backdrop-blur-md">
+          <div className="flex h-14 sm:h-16 items-center justify-between gap-2.5 px-3.5 sm:px-6">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => setMobileOpen(true)}
+                aria-label="Open admin menu"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-200 bg-blue-50/70 text-blue-700 active:scale-95 md:hidden"
+              >
+                <Menu size={18} />
+              </button>
 
-            <div className="min-w-0">
-              <div className="hidden sm:flex items-center gap-1 text-[11px] text-slate-500">
-                <span>Admin</span>
-                <ChevronRight size={12} />
-                <span>{currentMeta.group}</span>
-                <ChevronRight size={12} />
-                <span className="font-semibold text-blue-700">{currentMeta.label}</span>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1 text-[10px] sm:text-[11px] text-slate-500">
+                  <span>{currentMeta.group}</span>
+                  <ChevronRight size={11} className="hidden sm:inline" />
+                  <span className="hidden sm:inline font-semibold text-blue-700">
+                    {currentMeta.label}
+                  </span>
+                </div>
+                <h1 className="font-heading text-sm sm:text-lg font-bold text-slate-900 truncate leading-tight">
+                  {currentMeta.label}
+                </h1>
               </div>
-              <h1 className="font-heading text-base sm:text-lg font-bold text-slate-900 truncate">
-                {currentMeta.label}
-              </h1>
+            </div>
+
+            <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                aria-label="Quick search"
+                className="inline-flex h-9 sm:min-h-[38px] items-center justify-center gap-2 rounded-xl border border-blue-200 bg-slate-50 px-2.5 sm:px-3 text-xs text-slate-600 hover:border-blue-400 hover:bg-white"
+              >
+                <Search size={15} className="text-blue-600" />
+                <span className="hidden sm:inline">Quick search...</span>
+                <kbd className="hidden lg:inline rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px]">
+                  Ctrl K
+                </kbd>
+              </button>
+
+              <a
+                href="/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="View public site"
+                className="inline-flex h-9 sm:min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-white px-2.5 sm:px-3 text-xs font-semibold text-blue-700 hover:bg-blue-50"
+              >
+                <ExternalLink size={14} />
+                <span className="hidden sm:inline">View site</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={() => setShortcutsOpen(true)}
+                aria-label="Keyboard shortcuts"
+                className="hidden sm:flex h-9 w-9 items-center justify-center rounded-xl border border-blue-200 bg-white text-slate-600 hover:text-blue-600"
+              >
+                <HelpCircle size={16} />
+              </button>
+
+              <NotificationBell />
+
+              <Link
+                to="/dashboard/profile"
+                className="flex items-center gap-2.5 rounded-full border border-blue-200 bg-white p-0.5 sm:py-1 sm:pl-1 sm:pr-3 text-xs hover:border-blue-400"
+              >
+                <UserAvatar
+                  profile={profile}
+                  firebaseUser={firebaseUser}
+                  size={32}
+                  className="h-8 w-8"
+                />
+                <span className="hidden lg:flex flex-col leading-tight text-left">
+                  <span className="font-semibold text-slate-900 truncate max-w-[140px]">
+                    {displayName}
+                  </span>
+                  <span className="text-[10px] font-bold uppercase text-blue-600">
+                    {effectiveAdminRole}
+                  </span>
+                </span>
+              </Link>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              className="inline-flex min-h-[38px] items-center gap-2 rounded-btn border border-blue-200 bg-slate-50 px-3 text-xs text-slate-600 hover:border-blue-400 hover:bg-white"
-            >
-              <Search size={14} className="text-blue-600" />
-              <span className="hidden sm:inline">Quick search...</span>
-              <kbd className="hidden lg:inline rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px]">
-                Ctrl K
-              </kbd>
-            </button>
-
-            <a
-              href="/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hidden sm:inline-flex min-h-[38px] items-center gap-1.5 rounded-btn border border-blue-200 bg-white px-3 text-xs font-semibold text-blue-700 hover:bg-blue-50"
-            >
-              <ExternalLink size={14} />
-              <span>View site</span>
-            </a>
-
-            <button
-              type="button"
-              onClick={() => setShortcutsOpen(true)}
-              aria-label="Keyboard shortcuts"
-              className="hidden sm:flex h-9 w-9 items-center justify-center rounded-btn border border-blue-200 bg-white text-slate-600 hover:text-blue-600"
-            >
-              <HelpCircle size={16} />
-            </button>
-
-            <NotificationBell />
-
-            <Link
-              to="/dashboard/profile"
-              className="flex items-center gap-2.5 rounded-full border border-blue-200 bg-white py-1 pl-1 pr-3 text-xs hover:border-blue-400"
-            >
-              <UserAvatar
-                profile={profile}
-                firebaseUser={firebaseUser}
-                size={32}
-                className="h-8 w-8"
-              />
-              <span className="hidden lg:flex flex-col leading-tight text-left">
-                <span className="font-semibold text-slate-900 truncate max-w-[140px]">
-                  {displayName}
-                </span>
-                <span className="text-[10px] font-bold uppercase text-blue-600">
-                  {effectiveAdminRole}
-                </span>
-              </span>
-            </Link>
+          {/* Mobile Horizontal Quick-Tab Strip */}
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar border-t border-blue-50 bg-slate-50/80 px-3.5 py-2 md:hidden">
+            {quickNavItems.map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.id;
+              const badgeCount =
+                item.id === 'bookings' && unreadBookingsCount > 0
+                  ? `+${unreadBookingsCount}`
+                  : item.id === 'inquiries' && unreadInquiriesCount > 0
+                    ? `+${unreadInquiriesCount}`
+                    : null;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onSelectTab(item.id)}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition-all ${
+                    active
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'border border-blue-100 bg-white text-slate-600'
+                  }`}
+                >
+                  <Icon size={13} className="shrink-0" />
+                  <span>{item.label}</span>
+                  {badgeCount && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.2 text-[9px] font-bold ${
+                        active ? 'bg-white text-blue-700' : 'bg-emerald-500 text-white'
+                      }`}
+                    >
+                      {badgeCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 px-3.5 py-4 pb-24 sm:p-6 lg:p-8 md:pb-8 max-w-7xl w-full mx-auto">
           {children}
         </main>
       </div>
+
+      {/* Mobile Bottom App Dock */}
+      <nav
+        aria-label="Mobile quick navigation"
+        className="fixed bottom-0 inset-x-0 z-40 grid grid-cols-5 border-t border-blue-100 bg-white/95 px-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom))] pt-1.5 shadow-[0_-8px_28px_rgba(15,23,42,0.08)] backdrop-blur-md md:hidden"
+      >
+        {[
+          { id: 'analytics', label: 'Home', icon: BarChart3 },
+          {
+            id: 'bookings',
+            label: 'Bookings',
+            icon: Calendar,
+            badge: unreadBookingsCount > 0 ? unreadBookingsCount : null,
+          },
+          { id: 'communication', label: 'Inbox', icon: MessageCircle },
+          { id: 'payments', label: 'Payments', icon: Wallet },
+        ].map((dock) => {
+          const Icon = dock.icon;
+          const active = activeTab === dock.id;
+          return (
+            <button
+              key={dock.id}
+              type="button"
+              onClick={() => onSelectTab(dock.id)}
+              className={`relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-semibold transition-colors ${
+                active ? 'text-blue-700 bg-blue-50/90' : 'text-slate-500'
+              }`}
+            >
+              <div className="relative">
+                <Icon size={18} strokeWidth={active ? 2.4 : 2} />
+                {dock.badge ? (
+                  <span className="absolute -right-2 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-emerald-500 px-1 text-[9px] font-bold text-white">
+                    {dock.badge}
+                  </span>
+                ) : null}
+              </div>
+              <span>{dock.label}</span>
+            </button>
+          );
+        })}
+
+        <button
+          type="button"
+          onClick={() => setMobileOpen(true)}
+          className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-semibold transition-colors ${
+            mobileOpen ? 'text-blue-700 bg-blue-50' : 'text-slate-500'
+          }`}
+        >
+          <LayoutGrid size={18} strokeWidth={2} />
+          <span>More</span>
+        </button>
+      </nav>
 
       {/* Global Search Modal (Ctrl/Cmd+K) */}
       {searchOpen && (

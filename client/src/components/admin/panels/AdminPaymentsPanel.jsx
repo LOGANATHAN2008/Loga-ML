@@ -223,7 +223,7 @@ export default function AdminPaymentsPanel({
           />
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
           {[
             { id: 'all', label: 'All' },
             { id: 'captured', label: 'Successful' },
@@ -235,9 +235,9 @@ export default function AdminPaymentsPanel({
               key={tab.id}
               type="button"
               onClick={() => setStatusFilter(tab.id)}
-              className={`min-h-[36px] rounded-btn px-3 text-xs font-medium transition-colors ${
+              className={`min-h-[38px] shrink-0 rounded-full px-3.5 text-xs font-semibold transition-colors ${
                 statusFilter === tab.id
-                  ? 'bg-blue-600 text-white font-semibold'
+                  ? 'bg-blue-600 text-white shadow-sm'
                   : 'border border-blue-200 bg-white text-slate-600 hover:text-blue-600'
               }`}
             >
@@ -247,8 +247,128 @@ export default function AdminPaymentsPanel({
         </div>
       </div>
 
-      {/* Payments Table */}
-      <div className="overflow-x-auto rounded-card border border-blue-200 bg-white shadow-card">
+      {/* Mobile Payments Cards (Zero Horizontal Scroll) */}
+      <div className="space-y-3 md:hidden">
+        {loading ? (
+          <div className="h-44 rounded-card border border-blue-200 bg-white animate-pulse" />
+        ) : filtered.length === 0 ? (
+          <div className="rounded-card border border-blue-200 bg-white p-8 text-center text-xs text-slate-500">
+            No Razorpay payment transactions match this filter.
+          </div>
+        ) : (
+          filtered.map((p) => {
+            const linkedProject = projects.find((pr) => pr.orderCode === p.orderCode);
+            return (
+              <div key={p.id} className="card-luxury p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-heading text-xs font-bold text-blue-700">{p.orderCode}</p>
+                    <p className="mt-0.5 truncate font-heading text-sm font-bold text-slate-900">
+                      {p.customerName || 'Client'}
+                    </p>
+                    {p.packageName && (
+                      <p className="text-[11px] text-slate-500">{p.packageName}</p>
+                    )}
+                  </div>
+                  <div className="text-right shrink-0 space-y-1">
+                    <p className="font-heading text-base font-bold text-slate-900">
+                      {formatINR(p.amountPaise)}
+                    </p>
+                    <StatusBadge
+                      status={
+                        p.status === 'captured'
+                          ? 'paid'
+                          : p.status === 'created'
+                            ? 'pending'
+                            : p.status
+                      }
+                      label={
+                        p.status === 'captured'
+                          ? 'Successful'
+                          : p.status === 'created'
+                            ? 'Pending'
+                            : p.status
+                      }
+                    />
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-blue-100 bg-slate-50 p-2.5 text-[11px] space-y-0.5 font-mono text-slate-600">
+                  <p className="truncate">Pay ID: {p.razorpayPaymentId || '—'}</p>
+                  <p className="truncate text-slate-400">Order: {p.id}</p>
+                  <p className="font-sans text-slate-500">{formatIST(p.createdAt)}</p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDetail({ payment: p, project: linkedProject })}
+                    className="btn-gold-outline min-h-[38px] px-3 py-1.5 text-xs gap-1.5"
+                  >
+                    <Eye size={14} />
+                    <span>Details</span>
+                  </button>
+
+                  {p.status === 'captured' && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          const token = await getToken();
+                          await downloadInvoicePdf(p.orderCode, token);
+                        } catch (err) {
+                          toast.error(err.message);
+                        }
+                      }}
+                      className="btn-gold min-h-[38px] px-3 py-1.5 text-xs gap-1.5"
+                    >
+                      <Download size={14} />
+                      <span>Invoice</span>
+                    </button>
+                  )}
+
+                  {p.status === 'created' && (
+                    <button
+                      type="button"
+                      disabled={busyCode === p.orderCode}
+                      onClick={() => handleReminder(p.orderCode, 'payment')}
+                      className="min-h-[38px] rounded-btn border border-amber-200 bg-amber-50 px-3 text-xs font-semibold text-amber-800"
+                    >
+                      Send Reminder
+                    </button>
+                  )}
+
+                  {linkedProject && linkedProject.stage !== 'completed' && (
+                    <button
+                      type="button"
+                      disabled={busyCode === p.orderCode}
+                      onClick={() => handleReminder(p.orderCode, 'deadline')}
+                      className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-btn border border-blue-200 bg-blue-50 px-3 text-xs font-semibold text-blue-700"
+                    >
+                      <BellRing size={13} />
+                      <span>Deadline Alert</span>
+                    </button>
+                  )}
+
+                  {isOwner && p.status === 'captured' && p.orderStatus === 'paid' && (
+                    <button
+                      type="button"
+                      onClick={() => setRefundTarget(p)}
+                      className="col-span-2 inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-btn border border-red-200 bg-red-50 px-3 text-xs font-semibold text-red-700"
+                    >
+                      <RotateCcw size={13} />
+                      <span>Issue Razorpay Refund</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Desktop Payments Table */}
+      <div className="hidden md:block overflow-x-auto rounded-card border border-blue-200 bg-white shadow-card">
         {loading ? (
           <div className="h-56 animate-pulse bg-slate-50" />
         ) : (

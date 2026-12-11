@@ -345,7 +345,7 @@ export default function AdminCommunicationPanel({
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
           {[
             { id: 'inbox', label: `Live Chat Inbox${unreadTotal > 0 ? ` (${unreadTotal})` : ''}` },
             { id: 'templates', label: 'WhatsApp Quick Replies' },
@@ -356,8 +356,8 @@ export default function AdminCommunicationPanel({
               key={tab.id}
               type="button"
               onClick={() => setSubTab(tab.id)}
-              className={`rounded-btn px-3 py-2 text-xs font-semibold transition-colors ${subTab === tab.id
-                  ? 'bg-blue-600 text-white'
+              className={`min-h-[38px] shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${subTab === tab.id
+                  ? 'bg-blue-600 text-white shadow-sm'
                   : 'border border-blue-200 bg-slate-50 text-slate-700 hover:bg-blue-50'
                 }`}
             >
@@ -369,9 +369,58 @@ export default function AdminCommunicationPanel({
 
       {/* 1. LIVE CHAT INBOX + VOICE */}
       {subTab === 'inbox' && (
-        <div className="grid gap-5 lg:grid-cols-[300px,1fr]">
-          {/* Thread list */}
-          <div className="rounded-card border border-blue-200 bg-white overflow-hidden shadow-card flex flex-col max-h-[560px]">
+        <div className="grid gap-4 lg:gap-5 lg:grid-cols-[300px,1fr]">
+          {/* Mobile Horizontal Customer Thread Switcher */}
+          <div className="rounded-card border border-blue-200 bg-white p-3 shadow-card lg:hidden">
+            <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              Customer Threads ({threads.length})
+            </p>
+            {threads.length === 0 ? (
+              <p className="py-2 text-xs text-slate-500">No live chat conversations yet.</p>
+            ) : (
+              <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                {threads.map((t) => {
+                  const active = t.id === selectedThreadId;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setSelectedThreadId(t.id)}
+                      className={`flex shrink-0 items-center gap-2 rounded-2xl border px-3 py-2 text-left transition-colors ${
+                        active
+                          ? 'border-blue-600 bg-blue-600 text-white shadow-sm'
+                          : 'border-blue-100 bg-slate-50 text-slate-800'
+                      }`}
+                    >
+                      <span
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                          active ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-700'
+                        }`}
+                      >
+                        {(t.customerName || 'V').slice(0, 1).toUpperCase()}
+                      </span>
+                      <div className="min-w-0 max-w-[130px]">
+                        <p className="truncate text-xs font-bold">
+                          {t.customerName || 'Visitor'}
+                        </p>
+                        <p className={`truncate text-[10px] ${active ? 'text-blue-100' : 'text-slate-500'}`}>
+                          {t.lastMessage || t.customerPhone || 'Open chat'}
+                        </p>
+                      </div>
+                      {Number(t.unreadForAdmin || 0) > 0 && (
+                        <span className="rounded-full bg-emerald-500 px-1.5 py-0.5 text-[9px] font-bold text-white">
+                          {t.unreadForAdmin}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Desktop Thread List */}
+          <div className="hidden lg:flex rounded-card border border-blue-200 bg-white overflow-hidden shadow-card flex-col max-h-[560px]">
             <div className="border-b border-blue-100 bg-slate-50 px-4 py-3 text-xs font-bold text-slate-700 flex items-center justify-between">
               <span>Customer Threads ({threads.length})</span>
             </div>
@@ -413,7 +462,7 @@ export default function AdminCommunicationPanel({
           </div>
 
           {/* Active Conversation */}
-          <div className="rounded-card border border-blue-200 bg-white shadow-card flex flex-col h-[560px]">
+          <div className="rounded-card border border-blue-200 bg-white shadow-card flex flex-col h-[480px] sm:h-[540px] lg:h-[560px]">
             {selectedThread ? (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-blue-100 bg-slate-50 px-4 py-3">

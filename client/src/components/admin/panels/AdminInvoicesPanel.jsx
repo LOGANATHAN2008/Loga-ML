@@ -1114,12 +1114,12 @@ export default function AdminInvoicesPanel({
                   </div>
 
                   {/* Download & Share Actions */}
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center shrink-0">
                     <button
                       type="button"
                       disabled={isBusy}
                       onClick={() => handleDownloadCustom(inv, true)}
-                      className="btn-gold-outline min-h-[36px] px-3 py-1 text-xs gap-1 disabled:opacity-50"
+                      className="btn-gold-outline min-h-[38px] sm:min-h-[36px] px-3 py-1 text-xs gap-1 disabled:opacity-50"
                       title="Preview PDF"
                     >
                       <ExternalLink size={13} />
@@ -1130,7 +1130,7 @@ export default function AdminInvoicesPanel({
                       type="button"
                       disabled={isBusy}
                       onClick={() => handleDownloadCustom(inv, false)}
-                      className="btn-gold min-h-[36px] px-3 py-1 text-xs gap-1 disabled:opacity-50"
+                      className="btn-gold min-h-[38px] sm:min-h-[36px] px-3 py-1 text-xs gap-1 disabled:opacity-50"
                       title="Download PDF"
                     >
                       <Download size={13} />
@@ -1140,7 +1140,7 @@ export default function AdminInvoicesPanel({
                     <button
                       type="button"
                       onClick={() => handleWhatsappShareCustom(inv)}
-                      className="inline-flex min-h-[36px] items-center gap-1 rounded-btn border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+                      className="inline-flex min-h-[38px] sm:min-h-[36px] items-center justify-center gap-1 rounded-btn border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
                       title="Share via WhatsApp"
                     >
                       <MessageCircle size={13} />
@@ -1151,7 +1151,7 @@ export default function AdminInvoicesPanel({
                       type="button"
                       disabled={isBusy}
                       onClick={() => handleNativeShareCustom(inv)}
-                      className="btn-gold-outline min-h-[36px] px-2.5 py-1 text-xs gap-1"
+                      className="btn-gold-outline min-h-[38px] sm:min-h-[36px] px-2.5 py-1 text-xs gap-1"
                       title="Share PDF File or Link"
                     >
                       <Share2 size={13} />

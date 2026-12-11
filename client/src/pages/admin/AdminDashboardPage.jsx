@@ -5,17 +5,23 @@ import {
   Check,
   Copy,
   ExternalLink,
+  FileText,
+  FolderKanban,
   Globe,
+  IndianRupee,
   Lock,
   Mail,
   MessageCircle,
+  Package,
   Phone,
   RefreshCw,
   Search,
   Share2,
   Shield,
   Trash2,
+  TrendingUp,
   Video,
+  Wallet,
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -727,29 +733,30 @@ export default function AdminDashboardPage() {
       ) : (
         <>
           {!activeTab.startsWith('settings_') && activeTab !== 'audit_logs' && (
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-              <div className="text-xs text-slate-500">
-                Admin tier:{' '}
-                <span className="font-semibold uppercase text-blue-700">
+            <div className="mb-4 sm:mb-5 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-blue-100 bg-white px-3.5 py-2.5 shadow-sm">
+              <div className="flex items-center gap-2 text-xs text-slate-600">
+                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span>Tier:</span>
+                <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-bold uppercase text-blue-700 border border-blue-200">
                   {effectiveAdminRole}
                 </span>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2">
                 {canManage && (
                   <button
                     type="button"
                     onClick={handleRebuildSitemap}
                     disabled={rebuildingSitemap}
-                    className="btn-gold-outline min-h-[38px] px-3 text-xs gap-1.5 disabled:opacity-50"
+                    className="btn-gold-outline min-h-[36px] px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs gap-1.5 disabled:opacity-50"
                   >
                     <Globe size={14} />
-                    <span>{rebuildingSitemap ? 'Rebuilding...' : 'Rebuild sitemap'}</span>
+                    <span>{rebuildingSitemap ? 'Rebuilding...' : 'Sitemap'}</span>
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={loadTabData}
-                  className="btn-gold-outline min-h-[38px] px-3 text-xs gap-1.5"
+                  className="btn-gold-outline min-h-[36px] px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs gap-1.5"
                 >
                   <RefreshCw size={14} />
                   <span>Refresh</span>
@@ -760,46 +767,107 @@ export default function AdminDashboardPage() {
 
       {/* 1. ANALYTICS TAB */}
       {activeTab === 'analytics' && (
-        <div className="space-y-8">
+        <div className="space-y-6 sm:space-y-8">
           {loading || !analytics ? (
             <div className="h-56 rounded-card border border-blue-200 bg-white animate-pulse" />
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+              {/* Mobile-First Hero Revenue + KPI Grid */}
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
+                <div className="col-span-2 lg:col-span-1 rounded-2xl bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-700 p-4 sm:p-5 text-white shadow-lg shadow-blue-600/20">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-100">
+                      Total Revenue
+                    </span>
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/15">
+                      <IndianRupee size={15} />
+                    </span>
+                  </div>
+                  <p className="mt-2 font-heading text-2xl sm:text-2xl font-bold text-white">
+                    {formatINR(analytics.kpis.totalRevenuePaise)}
+                  </p>
+                  <p className="mt-1 text-[11px] text-blue-100">
+                    This month: <strong className="text-white">{formatINR(analytics.kpis.monthRevenuePaise)}</strong>
+                  </p>
+                </div>
+
                 {[
                   {
                     label: 'Revenue (Month)',
                     value: formatINR(analytics.kpis.monthRevenuePaise),
+                    icon: Wallet,
+                    tone: 'bg-emerald-50 text-emerald-600',
                   },
                   {
-                    label: 'Total Revenue',
-                    value: formatINR(analytics.kpis.totalRevenuePaise),
+                    label: 'Paid Orders',
+                    value: analytics.kpis.paidOrders,
+                    icon: Package,
+                    tone: 'bg-blue-50 text-blue-600',
                   },
-                  { label: 'Paid Orders', value: analytics.kpis.paidOrders },
                   {
                     label: 'Consultations',
                     value: Math.max(analytics.kpis.totalBookings || 0, bookings.length),
+                    icon: Calendar,
+                    tone: 'bg-indigo-50 text-indigo-600',
                   },
                   {
                     label: 'Conversion Rate',
                     value: `${analytics.kpis.conversionRate}%`,
+                    icon: TrendingUp,
+                    tone: 'bg-amber-50 text-amber-600',
                   },
-                ].map((kpi) => (
-                  <div key={kpi.label} className="card-luxury p-5">
-                    <p className="text-xs text-slate-500">{kpi.label}</p>
-                    <p className="mt-2 font-heading text-2xl font-bold text-blue-700">
-                      {kpi.value}
-                    </p>
-                  </div>
-                ))}
+                ].map((kpi) => {
+                  const Icon = kpi.icon;
+                  return (
+                    <div key={kpi.label} className="card-luxury p-4 sm:p-5 flex flex-col justify-between">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-[11px] sm:text-xs font-medium text-slate-500">{kpi.label}</p>
+                        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${kpi.tone}`}>
+                          <Icon size={14} />
+                        </span>
+                      </div>
+                      <p className="mt-2 font-heading text-xl sm:text-2xl font-bold text-slate-900">
+                        {kpi.value}
+                      </p>
+                    </div>
+                  );
+                })}
               </div>
 
-              <div className="grid gap-6 lg:grid-cols-3">
-                <div className="card-luxury p-5">
-                  <h2 className="font-heading text-sm font-bold text-slate-900 mb-4">
+              {/* Mobile Quick Launch Grid */}
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 md:hidden">
+                {[
+                  { tab: 'bookings', label: 'Manage Bookings', sub: `${bookings.length} slots`, icon: Calendar },
+                  { tab: 'invoices', label: 'Create Invoice', sub: 'PDF & WhatsApp', icon: FileText },
+                  { tab: 'payments', label: 'Razorpay Logs', sub: 'Track & refund', icon: Wallet },
+                  { tab: 'projects', label: 'Active Projects', sub: `${projects.length} builds`, icon: FolderKanban },
+                ].map((act) => {
+                  const Icon = act.icon;
+                  return (
+                    <button
+                      key={act.tab}
+                      type="button"
+                      onClick={() => selectTab(act.tab)}
+                      className="flex items-center gap-2.5 rounded-2xl border border-blue-200/80 bg-white p-3 text-left shadow-sm active:scale-[0.98]"
+                    >
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                        <Icon size={16} />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-bold text-slate-900">{act.label}</p>
+                        <p className="truncate text-[10px] text-slate-500">{act.sub}</p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
+                <div className="card-luxury p-4 sm:p-5">
+                  <h2 className="font-heading text-sm font-bold text-slate-900 mb-3 sm:mb-4">
                     Monthly Revenue (INR)
                   </h2>
-                  <div className="h-60">
+                  <div className="h-52 sm:h-60">
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart
                         data={analytics.monthlySeries.map((m) => ({
@@ -873,30 +941,39 @@ export default function AdminDashboardPage() {
 
       {/* 2. PROJECTS TAB */}
       {activeTab === 'projects' && (
-        <div className="space-y-4">
+        <div className="space-y-3.5 sm:space-y-4">
           {projects.map((p) => (
             <div
               key={p.id}
-              className="card-luxury p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4"
+              className="card-luxury p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4"
             >
-              <div>
-                <p className="text-xs font-semibold text-blue-600 uppercase">
-                  {p.stage?.replace(/_/g, ' ')} • {p.progress}%
-                </p>
+              <div className="min-w-0 flex-1 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[11px] font-bold uppercase text-blue-700">
+                    {p.stage?.replace(/_/g, ' ')}
+                  </span>
+                  <span className="text-xs font-bold text-blue-700">{Number(p.progress || 0)}%</span>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-blue-100">
+                  <div
+                    className="h-full rounded-full bg-blue-600 transition-all"
+                    style={{ width: `${Math.min(100, Math.max(0, Number(p.progress || 0)))}%` }}
+                  />
+                </div>
                 <h3 className="font-heading text-base font-bold text-slate-900">{p.title}</h3>
                 <p className="text-xs text-slate-600">
-                  Customer: {p.customerName} • Order: {p.orderCode}
+                  Customer: <strong className="text-slate-800">{p.customerName}</strong> • Order: {p.orderCode}
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
                 {canManage ? (
                   <>
                     {p.stage === 'booking_confirmed' && (
                       <button
                         type="button"
                         onClick={() => handleApproveReq(p.id)}
-                        className="btn-gold min-h-[38px] px-3 text-xs gap-1"
+                        className="btn-gold min-h-[42px] sm:min-h-[38px] px-3.5 text-xs gap-1.5"
                       >
                         <Check size={14} />
                         <span>Approve Requirements</span>
@@ -907,7 +984,7 @@ export default function AdminDashboardPage() {
                       aria-label={`Assign developer for ${p.title}`}
                       value={p.developerId || ''}
                       onChange={(e) => handleAssignDev(p.id, e.target.value)}
-                      className="min-h-[38px] rounded-btn border border-blue-200 bg-slate-50 px-3 text-xs text-slate-900"
+                      className="min-h-[42px] sm:min-h-[38px] rounded-btn border border-blue-200 bg-slate-50 px-3 text-xs text-slate-900"
                     >
                       <option value="">Assign Developer...</option>
                       {developers.map((d) => (
@@ -940,7 +1017,80 @@ export default function AdminDashboardPage() {
             className="min-h-[44px] w-full max-w-md rounded-btn border border-blue-200 bg-white px-4 text-sm text-slate-900"
           />
 
-          <div className="overflow-x-auto rounded-card border border-blue-200 bg-white shadow-card">
+          {/* Mobile Cards (390px friendly) */}
+          <div className="space-y-3 md:hidden">
+            {filteredUsers.map((u) => (
+              <div key={u.id} className="card-luxury p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 border border-blue-200 font-heading text-sm font-bold text-blue-700">
+                      {(u.name || u.email || 'U').slice(0, 1).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate font-heading text-sm font-bold text-slate-900">
+                        {u.name || 'Unnamed User'}
+                      </p>
+                      <p className="truncate text-[11px] text-slate-500">{u.email}</p>
+                    </div>
+                  </div>
+                  <StatusBadge status={u.isActive !== false ? 'active' : 'disabled'} />
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-blue-50 pt-3">
+                  {isOwner ? (
+                    <div className="flex flex-1 flex-wrap items-center gap-2">
+                      <select
+                        aria-label={`Mobile role for ${u.email}`}
+                        value={u.role}
+                        onChange={(e) =>
+                          handleRoleChange(u.id, e.target.value, u.adminRole || 'owner')
+                        }
+                        className="min-h-[38px] rounded-xl border border-blue-200 bg-slate-50 px-2.5 text-xs font-medium text-slate-900"
+                      >
+                        <option value="customer">customer</option>
+                        <option value="developer">developer</option>
+                        <option value="admin">admin</option>
+                      </select>
+                      {u.role === 'admin' && (
+                        <select
+                          aria-label={`Mobile admin tier for ${u.email}`}
+                          value={u.adminRole || 'owner'}
+                          onChange={(e) => handleRoleChange(u.id, 'admin', e.target.value)}
+                          className="min-h-[38px] rounded-xl border border-blue-200 bg-blue-50 px-2.5 text-xs font-semibold text-blue-800"
+                        >
+                          <option value="owner">owner</option>
+                          <option value="manager">manager</option>
+                          <option value="support">support</option>
+                        </select>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-1.5">
+                      <StatusBadge status={u.role} />
+                      {u.role === 'admin' && <StatusBadge status={u.adminRole || 'owner'} />}
+                    </div>
+                  )}
+
+                  {canManage && (
+                    <button
+                      type="button"
+                      onClick={() => handleToggleActive(u.id, u.isActive !== false)}
+                      className={`min-h-[38px] rounded-xl border px-3 text-xs font-semibold ${
+                        u.isActive !== false
+                          ? 'border-amber-200 bg-amber-50 text-amber-800'
+                          : 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                      }`}
+                    >
+                      {u.isActive !== false ? 'Deactivate' : 'Activate'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden md:block overflow-x-auto rounded-card border border-blue-200 bg-white shadow-card">
             <table className="w-full min-w-[640px] text-left text-sm">
               <thead>
                 <tr className="border-b border-blue-100 bg-blue-50 text-xs uppercase text-blue-700">
@@ -1069,15 +1219,15 @@ export default function AdminDashboardPage() {
                 className="min-h-[42px] w-full rounded-btn border border-blue-200 bg-white pl-10 pr-4 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
               />
             </div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
               {['all', 'confirmed', 'completed', 'cancelled', 'no_show'].map((status) => (
                 <button
                   key={status}
                   type="button"
                   onClick={() => setBookingStatusFilter(status)}
-                  className={`min-h-[36px] rounded-btn px-3 text-xs font-medium capitalize transition-colors ${
+                  className={`min-h-[38px] shrink-0 rounded-full px-3.5 text-xs font-semibold capitalize transition-colors ${
                     bookingStatusFilter === status
-                      ? 'bg-blue-600 text-white font-semibold'
+                      ? 'bg-blue-600 text-white shadow-sm'
                       : 'border border-blue-200 bg-white text-slate-600 hover:text-blue-600'
                   }`}
                 >
@@ -1203,14 +1353,14 @@ export default function AdminDashboardPage() {
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center shrink-0">
                         {b.meetLink ? (
                           <>
                             <a
                               href={b.meetLink}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="btn-gold min-h-[38px] px-3 text-xs gap-1.5"
+                              className="col-span-2 sm:col-span-1 btn-gold min-h-[42px] sm:min-h-[38px] px-3 text-xs gap-1.5"
                             >
                               <Video size={14} />
                               <span>Join Meet</span>
@@ -1222,7 +1372,7 @@ export default function AdminDashboardPage() {
                                 toast.success('Meet link copied!');
                               }}
                               title={b.meetLink}
-                              className="btn-gold-outline min-h-[38px] px-2.5 text-xs gap-1"
+                              className="btn-gold-outline min-h-[40px] sm:min-h-[38px] px-2.5 text-xs gap-1"
                             >
                               <Copy size={13} />
                               <span>Copy Meet</span>
@@ -1234,7 +1384,7 @@ export default function AdminDashboardPage() {
                               type="button"
                               disabled={meetBusyId === b.id}
                               onClick={() => handleGenerateMeet(b)}
-                              className="btn-gold min-h-[38px] px-3 text-xs gap-1.5 disabled:opacity-50"
+                              className="col-span-2 sm:col-span-1 btn-gold min-h-[42px] sm:min-h-[38px] px-3 text-xs gap-1.5 disabled:opacity-50"
                             >
                               <Video size={14} />
                               <span>{meetBusyId === b.id ? 'Creating...' : 'Create / Add Meet'}</span>
@@ -1246,7 +1396,7 @@ export default function AdminDashboardPage() {
                             href={b.calendarHtmlLink}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="btn-gold-outline min-h-[38px] px-2.5 text-xs gap-1"
+                            className="btn-gold-outline min-h-[40px] sm:min-h-[38px] px-2.5 text-xs gap-1"
                             title="Open event in Google Calendar"
                           >
                             <CalendarPlus size={14} />
@@ -1257,7 +1407,7 @@ export default function AdminDashboardPage() {
                           href={waHref}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="btn-gold-outline min-h-[38px] px-3 text-xs gap-1"
+                          className="inline-flex min-h-[40px] sm:min-h-[38px] items-center justify-center rounded-btn border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 gap-1"
                           title={`Send full booking & Meet link to ${b.phone}`}
                         >
                           <MessageCircle size={14} />
@@ -1269,7 +1419,7 @@ export default function AdminDashboardPage() {
                             setShareBooking(b);
                             setShareWaPhone(b.phone || '');
                           }}
-                          className="btn-gold-outline min-h-[38px] px-3 text-xs gap-1"
+                          className="btn-gold-outline min-h-[40px] sm:min-h-[38px] px-3 text-xs gap-1"
                           title="Share booking details to any WhatsApp number or copy"
                         >
                           <Share2 size={14} />
@@ -1279,7 +1429,7 @@ export default function AdminDashboardPage() {
                           aria-label={`Status for ${b.id}`}
                           value={b.status}
                           onChange={(e) => handleBookingStatus(b.id, e.target.value)}
-                          className="min-h-[38px] rounded-btn border border-blue-200 bg-slate-50 px-3 text-xs text-slate-900"
+                          className="col-span-2 sm:col-span-1 min-h-[40px] sm:min-h-[38px] rounded-btn border border-blue-200 bg-slate-50 px-3 text-xs font-medium text-slate-900"
                         >
                           <option value="confirmed">confirmed</option>
                           <option value="completed">completed</option>
@@ -1357,7 +1507,40 @@ export default function AdminDashboardPage() {
             </div>
           )}
 
-          <div className="overflow-x-auto rounded-card border border-blue-200 bg-white shadow-card">
+          {/* Mobile Order Cards */}
+          <div className="space-y-3 md:hidden">
+            {orders.map((o) => (
+              <div key={o.id} className="card-luxury p-4 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-heading text-xs font-bold text-blue-700">{o.id}</p>
+                    <p className="mt-0.5 font-heading text-sm font-bold text-slate-900">
+                      {o.customerName}
+                    </p>
+                  </div>
+                  <StatusBadge status={o.status} />
+                </div>
+                <div className="flex items-center justify-between text-xs border-t border-blue-50 pt-2.5">
+                  <span className="text-slate-600">{o.packageName}</span>
+                  <span className="font-heading text-base font-bold text-blue-700">
+                    {formatINR(o.totalPaise)}
+                  </span>
+                </div>
+                {isOwner && o.status === 'paid' && (
+                  <button
+                    type="button"
+                    onClick={() => handleRefund(o.id)}
+                    className="w-full min-h-[38px] rounded-xl border border-red-200 bg-red-50 text-xs font-semibold text-red-600"
+                  >
+                    Issue Refund
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden md:block overflow-x-auto rounded-card border border-blue-200 bg-white shadow-card">
             <table className="w-full min-w-[640px] text-left text-sm">
               <thead>
                 <tr className="border-b border-blue-100 bg-blue-50 text-xs uppercase text-blue-700">
