@@ -5,6 +5,7 @@ import {
   exportMyData,
   getCurrentUser,
   postAcceptLegal,
+  postApplyReferral,
   postPwaInstalled,
   syncAuth,
 } from '../controllers/authController.js';
@@ -34,8 +35,13 @@ const deleteAccountSchema = z.object({
   confirmation: z.literal('DELETE'),
 });
 
+const referralSchema = z.object({
+  referralCode: z.string().trim().min(3).max(32),
+});
+
 router.post('/sync', authLimiter, verifyFirebaseToken, validateBody(syncSchema), syncAuth);
 router.post('/legal', authLimiter, verifyFirebaseToken, validateBody(acceptLegalSchema), postAcceptLegal);
+router.post('/referral', authLimiter, verifyFirebaseToken, validateBody(referralSchema), postApplyReferral);
 router.get('/export-data', verifyFirebaseToken, exportMyData);
 router.delete('/account', verifyFirebaseToken, validateBody(deleteAccountSchema), deleteMyAccount);
 router.post('/pwa-installed', authLimiter, verifyFirebaseToken, postPwaInstalled);

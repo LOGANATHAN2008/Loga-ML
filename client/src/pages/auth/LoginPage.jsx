@@ -1,4 +1,4 @@
-import { ArrowLeft, Eye, EyeOff, Fingerprint, Lock, Mail, User } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, Fingerprint, Lock, Mail, Tag, User } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -9,6 +9,7 @@ import MobileAuthIllustration, {
 import { getDashboardPathForRole } from '../../components/auth/ProtectedRoute';
 import { useAuth } from '../../context/AuthContext';
 import { usePageMeta } from '../../hooks/usePageMeta';
+import { getPendingReferralCode } from '../../utils/referral';
 
 export default function LoginPage() {
   usePageMeta({
@@ -34,10 +35,20 @@ export default function LoginPage() {
   const [rememberMe, setRememberMe] = useState(true);
   const [forgotMode, setForgotMode] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [referralCode, setReferralCode] = useState(
+    () => searchParams.get('ref') || getPendingReferralCode() || ''
+  );
+  const [showReferralInput, setShowReferralInput] = useState(() =>
+    Boolean(searchParams.get('ref') || getPendingReferralCode())
+  );
 
-  const registerHref = redirectParam
-    ? `/register?redirect=${encodeURIComponent(redirectParam)}`
-    : '/register';
+  const registerHref = (() => {
+    const params = new URLSearchParams();
+    if (redirectParam) params.set('redirect', redirectParam);
+    if (referralCode.trim()) params.set('ref', referralCode.trim().toUpperCase());
+    const qs = params.toString();
+    return qs ? `/register?${qs}` : '/register';
+  })();
 
   const navigateAfterLogin = (role) => {
     if (redirectParam && redirectParam.startsWith('/')) {
@@ -56,7 +67,9 @@ export default function LoginPage() {
         toast.success('Password reset link sent! Check your inbox.');
         setForgotMode(false);
       } else {
-        const { role } = await loginWithEmail(email.trim(), password, rememberMe);
+        const { role } = await loginWithEmail(email.trim(), password, rememberMe, {
+          referralCode: referralCode.trim(),
+        });
         toast.success('Welcome back!');
         navigateAfterLogin(role);
       }
@@ -70,7 +83,9 @@ export default function LoginPage() {
   const handleGoogle = async () => {
     setSubmitting(true);
     try {
-      const res = await loginWithGoogle();
+      const res = await loginWithGoogle({
+        referralCode: referralCode.trim(),
+      });
       if (res?.redirected) return;
       toast.success('Signed in with Google!');
       navigateAfterLogin(res?.role);
@@ -226,14 +241,45 @@ export default function LoginPage() {
               )}
 
               {!forgotMode && (
-                <div className="flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() => setForgotMode(true)}
-                    className="text-xs font-semibold text-blue-600"
-                  >
-                    Forget Password?
-                  </button>
+                <div className="space-y-2">
+                  {showReferralInput ? (
+                    <div className="relative">
+                      <label htmlFor="m-login-ref" className="sr-only">
+                        Referral Code (Optional)
+                      </label>
+                      <Tag
+                        size={17}
+                        className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-blue-600"
+                        aria-hidden="true"
+                      />
+                      <input
+                        id="m-login-ref"
+                        type="text"
+                        value={referralCode}
+                        onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                        placeholder="Referral Code (Optional)"
+                        className="h-11 w-full rounded-[8px] border border-blue-200 bg-slate-50/70 pl-11 pr-4 text-sm uppercase text-slate-900 placeholder:normal-case placeholder:text-slate-500 focus:border-blue-600 focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                  ) : null}
+
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowReferralInput((prev) => !prev)}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-blue-600"
+                    >
+                      <Tag size={13} className="text-blue-600" />
+                      <span>{showReferralInput ? 'Hide referral code' : 'Have a referral code?'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setForgotMode(true)}
+                      className="text-xs font-semibold text-blue-600"
+                    >
+                      Forget Password?
+                    </button>
+                  </div>
                 </div>
               )}
 
@@ -387,23 +433,55 @@ export default function LoginPage() {
           )}
 
           {!forgotMode && (
-            <div className="flex items-center justify-between pt-0.5 text-xs">
-              <label className="inline-flex cursor-pointer items-center gap-2 text-slate-600 select-none">
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                  className="h-4 w-4 rounded border-slate-300 accent-[#0B57D0]"
-                />
-                <span>Remember me</span>
-              </label>
-              <button
-                type="button"
-                onClick={() => setForgotMode(true)}
-                className="font-semibold text-[#0B57D0] hover:underline"
-              >
-                Forgot Password?
-              </button>
+            <div className="space-y-2.5">
+              {showReferralInput && (
+                <div className="relative">
+                  <label htmlFor="login-ref" className="sr-only">
+                    Referral Code (Optional)
+                  </label>
+                  <Tag
+                    size={15}
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="login-ref"
+                    type="text"
+                    value={referralCode}
+                    onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                    placeholder="Referral Code (Optional)"
+                    className="h-10 w-full rounded-lg border border-slate-200 bg-slate-100/75 pl-10 pr-4 text-xs uppercase text-slate-900 placeholder:normal-case placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none"
+                  />
+                </div>
+              )}
+
+              <div className="flex items-center justify-between pt-0.5 text-xs">
+                <label className="inline-flex cursor-pointer items-center gap-2 text-slate-600 select-none">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 accent-[#0B57D0]"
+                  />
+                  <span>Remember me</span>
+                </label>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowReferralInput((prev) => !prev)}
+                    className="font-medium text-slate-600 hover:text-[#0B57D0]"
+                  >
+                    {showReferralInput ? 'Hide code' : 'Referral code?'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setForgotMode(true)}
+                    className="font-semibold text-[#0B57D0] hover:underline"
+                  >
+                    Forgot Password?
+                  </button>
+                </div>
+              </div>
             </div>
           )}
 

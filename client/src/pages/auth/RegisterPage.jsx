@@ -9,6 +9,7 @@ import MobileAuthIllustration, {
 import { SITE } from '../../config/site';
 import { useAuth } from '../../context/AuthContext';
 import { usePageMeta } from '../../hooks/usePageMeta';
+import { getPendingReferralCode } from '../../utils/referral';
 
 export default function RegisterPage() {
   usePageMeta({
@@ -28,7 +29,7 @@ export default function RegisterPage() {
     phone: '',
     password: '',
     confirmPassword: '',
-    referralCode: searchParams.get('ref') || '',
+    referralCode: searchParams.get('ref') || getPendingReferralCode() || '',
     acceptedTerms: false,
   });
   const [showPassword, setShowPassword] = useState(false);
@@ -88,6 +89,7 @@ export default function RegisterPage() {
       await loginWithGoogle({
         termsVersion: SITE.legal.termsVersion,
         privacyVersion: SITE.legal.privacyVersion,
+        referralCode: form.referralCode.trim(),
       });
       toast.success('Account connected with Google!');
       navigate(redirectParam?.startsWith('/') ? redirectParam : '/dashboard', { replace: true });

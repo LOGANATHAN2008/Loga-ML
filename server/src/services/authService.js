@@ -1,7 +1,9 @@
 import crypto from 'crypto';
 import { cloudinary, isCloudinaryConfigured } from '../config/cloudinary.js';
 import { adminAuth, db, FieldValue } from '../config/firebase.js';
+import { AppError } from '../utils/errors.js';
 import { serializeDoc } from '../utils/firestore.js';
+import { notifyUser } from './notificationService.js';
 
 function makeReferralCode() {
   return `LML${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
@@ -14,6 +16,39 @@ async function generateUniqueReferralCode() {
     if (existing.empty) return code;
   }
   return `LML${Date.now().toString(36).toUpperCase()}`;
+}
+
+async function resolveReferrerForUser(referralCode, uid) {
+  const normalized = String(referralCode || '').trim().toUpperCase();
+  if (!normalized) return null;
+
+  const refQuery = await db
+    .collection('users')
+    .where('referralCode', '==', normalized)
+    .limit(1)
+    .get();
+  if (refQuery.empty) return null;
+
+  const referrerDoc = refQuery.docs[0];
+  if (referrerDoc.id === uid) return null;
+  if (referrerDoc.data()?.referredBy === uid) return null;
+
+  return {
+    referrerId: referrerDoc.id,
+    referrerName: referrerDoc.data()?.name || '',
+    codeUsed: normalized,
+  };
+}
+
+async function sendReferralJoinedNotification({ referrerId, referredName }) {
+  if (!referrerId) return;
+  await notifyUser({
+    userId: referrerId,
+    type: 'referral_joined',
+    title: 'New Referral Joined!',
+    body: `${referredName || 'A friend'} joined using your referral code.`,
+    link: '/dashboard/profile',
+  }).catch(() => {});
 }
 
 export async function syncUserProfile({
@@ -49,27 +84,21 @@ export async function syncUserProfile({
     const assignedAdminRole =
       assignedRole === 'admin' ? authRecord.customClaims?.adminRole || 'owner' : null;
     const generatedRefCode = await generateUniqueReferralCode();
-    let referredByUid = null;
-
-    if (referralCode && referralCode.trim()) {
-      const refQuery = await db
-        .collection('users')
-        .where('referralCode', '==', referralCode.trim().toUpperCase())
-        .limit(1)
-        .get();
-      if (!refQuery.empty && refQuery.docs[0].id !== uid) {
-        referredByUid = refQuery.docs[0].id;
-      }
-    }
+    const resolvedReferrer = await resolveReferrerForUser(referralCode, uid);
+    const referredByUid = resolvedReferrer?.referrerId || null;
 
     await adminAuth.setCustomUserClaims(
       uid,
       assignedRole === 'admin' ? { role: 'admin', adminRole: assignedAdminRole } : { role: assignedRole }
     );
 
+    const resolvedName =
+      name?.trim() || authRecord.displayName || authRecord.email?.split('@')[0] || 'Client';
+    const resolvedEmail = authRecord.email || '';
+
     const newProfile = {
-      name: name?.trim() || authRecord.displayName || authRecord.email?.split('@')[0] || 'Client',
-      email: authRecord.email || '',
+      name: resolvedName,
+      email: resolvedEmail,
       phone: phone?.trim() || authRecord.phoneNumber || '',
       company: company?.trim() || '',
       websiteOrInstagram: websiteOrInstagram?.trim() || '',
@@ -91,11 +120,21 @@ export async function syncUserProfile({
       batch.set(db.doc(`referrals/${uid}`), {
         referrerId: referredByUid,
         referredUserId: uid,
+        referredName: resolvedName,
+        referredEmail: resolvedEmail,
+        referralCodeUsed: resolvedReferrer.codeUsed,
         rewardStatus: 'pending',
         createdAt: FieldValue.serverTimestamp(),
       });
     }
     await batch.commit();
+
+    if (referredByUid) {
+      await sendReferralJoinedNotification({
+        referrerId: referredByUid,
+        referredName: resolvedName,
+      });
+    }
 
     const createdSnap = await userRef.get();
     return serializeDoc(createdSnap);
@@ -130,13 +169,102 @@ export async function syncUserProfile({
   if (legalPayload) {
     updates.legal = legalPayload;
   }
+
+  // Also link referral if user hasn't been referred yet (handles OAuth login, login-with-ref, or sync race)
+  let linkedReferrerId = null;
+  if (!existing.referredBy && referralCode && referralCode.trim()) {
+    const resolvedReferrer = await resolveReferrerForUser(referralCode, uid);
+    if (resolvedReferrer) {
+      const refDocRef = db.doc(`referrals/${uid}`);
+      const refSnap = await refDocRef.get();
+      updates.referredBy = resolvedReferrer.referrerId;
+      if (!refSnap.exists) {
+        await refDocRef.set({
+          referrerId: resolvedReferrer.referrerId,
+          referredUserId: uid,
+          referredName: existing.name || candidateName || authRecord.email?.split('@')[0] || 'Client',
+          referredEmail: existing.email || authRecord.email || '',
+          referralCodeUsed: resolvedReferrer.codeUsed,
+          rewardStatus: 'pending',
+          createdAt: FieldValue.serverTimestamp(),
+        });
+        linkedReferrerId = resolvedReferrer.referrerId;
+      }
+    }
+  }
+
   if (Object.keys(updates).length > 0) {
     updates.updatedAt = FieldValue.serverTimestamp();
     await userRef.update(updates);
   }
 
+  if (linkedReferrerId) {
+    await sendReferralJoinedNotification({
+      referrerId: linkedReferrerId,
+      referredName: existing.name || candidateName || authRecord.email?.split('@')[0] || 'Friend',
+    });
+  }
+
   const latestSnap = await userRef.get();
   return serializeDoc(latestSnap);
+}
+
+export async function applyUserReferralCode({ uid, referralCode }) {
+  const normalized = String(referralCode || '').trim().toUpperCase();
+  if (!normalized) {
+    throw new AppError('Please enter a valid referral code.', 400, 'INVALID_REFERRAL_CODE');
+  }
+
+  const userRef = db.doc(`users/${uid}`);
+  const userSnap = await userRef.get();
+  if (!userSnap.exists) {
+    throw new AppError('User account not found.', 404, 'USER_NOT_FOUND');
+  }
+
+  const userData = userSnap.data();
+  if (userData.referredBy) {
+    throw new AppError('A referral code has already been applied to this account.', 400, 'REFERRAL_ALREADY_APPLIED');
+  }
+  if (userData.referralCode && userData.referralCode.toUpperCase() === normalized) {
+    throw new AppError('You cannot use your own referral code.', 400, 'SELF_REFERRAL_NOT_ALLOWED');
+  }
+
+  const refQuery = await db
+    .collection('users')
+    .where('referralCode', '==', normalized)
+    .limit(1)
+    .get();
+  if (refQuery.empty) {
+    throw new AppError('Referral code not found. Please check and try again.', 404, 'REFERRAL_NOT_FOUND');
+  }
+
+  const referrerDoc = refQuery.docs[0];
+  if (referrerDoc.id === uid || referrerDoc.data()?.referredBy === uid) {
+    throw new AppError('This referral code cannot be applied to your account.', 400, 'INVALID_REFERRAL_CODE');
+  }
+
+  const batch = db.batch();
+  batch.update(userRef, {
+    referredBy: referrerDoc.id,
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+  batch.set(db.doc(`referrals/${uid}`), {
+    referrerId: referrerDoc.id,
+    referredUserId: uid,
+    referredName: userData.name || 'Friend',
+    referredEmail: userData.email || '',
+    referralCodeUsed: normalized,
+    rewardStatus: 'pending',
+    createdAt: FieldValue.serverTimestamp(),
+  });
+  await batch.commit();
+
+  await sendReferralJoinedNotification({
+    referrerId: referrerDoc.id,
+    referredName: userData.name || 'A friend',
+  });
+
+  return serializeDoc(await userRef.get());
 }
 
 export async function acceptUserLegalTerms({ uid, termsVersion, privacyVersion }) {

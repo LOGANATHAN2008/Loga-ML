@@ -10,6 +10,7 @@ import TermsUpdateModal from './components/ui/TermsUpdateModal';
 import { PUBLIC_ROUTES } from './config/routes.config';
 import { useActiveFestival, useSettings } from './context/SettingsContext';
 import HomePage from './pages/HomePage';
+import { savePendingReferralCode } from './utils/referral';
 
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 const ContactPage = lazy(() => import('./pages/ContactPage'));
@@ -84,7 +85,14 @@ function RouteFallback() {
 }
 
 function ScrollToTop() {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, search } = useLocation();
+  useEffect(() => {
+    const refParam = new URLSearchParams(search || '').get('ref');
+    if (refParam) {
+      savePendingReferralCode(refParam);
+    }
+  }, [search]);
+
   useEffect(() => {
     if (hash) {
       const target = document.getElementById(hash.slice(1));

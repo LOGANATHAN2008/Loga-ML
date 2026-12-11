@@ -15,9 +15,14 @@ import {
   updateProfile,
 } from 'firebase/auth';
 import { doc, getDoc, onSnapshot } from 'firebase/firestore';
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { auth, db, googleProvider } from '../config/firebase';
-import { acceptLegalTermsApi, syncAuthUser } from '../services/api';
+import { acceptLegalTermsApi, applyReferralCodeApi, syncAuthUser } from '../services/api';
+import {
+  clearPendingReferralCode,
+  getPendingReferralCode,
+  normalizeReferralCode,
+} from '../utils/referral';
 
 const AuthContext = createContext(null);
 
@@ -27,6 +32,7 @@ export function AuthProvider({ children }) {
   const [role, setRole] = useState(null);
   const [adminRole, setAdminRole] = useState(null);
   const [loading, setLoading] = useState(true);
+  const manualAuthInFlightRef = useRef(false);
 
   useEffect(() => {
     let unsubscribeProfile = null;
@@ -93,12 +99,13 @@ export function AuthProvider({ children }) {
           }
         );
 
-        // Sync user profile in background at most once per browser session per UID
+        // Sync user profile in background at most once per browser session per UID (unless pending referral exists)
+        const pendingRef = getPendingReferralCode();
         const syncSessionKey = `lml_auth_synced_${user.uid}`;
         const alreadySynced =
           typeof sessionStorage !== 'undefined' && sessionStorage.getItem(syncSessionKey) === '1';
 
-        if (!alreadySynced) {
+        if (!manualAuthInFlightRef.current && (!alreadySynced || pendingRef)) {
           user
             .getIdToken()
             .then((token) =>
@@ -106,6 +113,7 @@ export function AuthProvider({ children }) {
                 {
                   name: user.displayName || '',
                   avatarUrl: user.photoURL || '',
+                  ...(pendingRef ? { referralCode: pendingRef } : {}),
                 },
                 token
               )
@@ -113,6 +121,9 @@ export function AuthProvider({ children }) {
             .then(async (res) => {
               if (typeof sessionStorage !== 'undefined') {
                 sessionStorage.setItem(syncSessionKey, '1');
+              }
+              if (res?.data?.referredBy && pendingRef) {
+                clearPendingReferralCode();
               }
               const syncedRole = res?.data?.role;
               const syncedAdminRole = res?.data?.adminRole;
@@ -154,31 +165,57 @@ export function AuthProvider({ children }) {
     termsVersion,
     privacyVersion,
   }) => {
-    const cred = await createUserWithEmailAndPassword(auth, email, password);
-    await updateProfile(cred.user, { displayName: name });
-    const token = await cred.user.getIdToken();
-    await syncAuthUser(
-      {
-        name,
-        phone,
-        referralCode,
-        ...(typeof termsVersion === 'string' && termsVersion ? { termsVersion } : {}),
-        ...(typeof privacyVersion === 'string' && privacyVersion ? { privacyVersion } : {}),
-      },
-      token
-    );
-    await cred.user.getIdToken(true);
-    const tokenResult = await cred.user.getIdTokenResult();
-    setRole(tokenResult.claims.role || 'customer');
-    await sendEmailVerification(cred.user);
-    return cred.user;
+    manualAuthInFlightRef.current = true;
+    try {
+      const cred = await createUserWithEmailAndPassword(auth, email, password);
+      await updateProfile(cred.user, { displayName: name });
+      const token = await cred.user.getIdToken();
+      const effectiveReferral = normalizeReferralCode(referralCode || getPendingReferralCode());
+      const syncRes = await syncAuthUser(
+        {
+          name,
+          phone,
+          ...(effectiveReferral ? { referralCode: effectiveReferral } : {}),
+          ...(typeof termsVersion === 'string' && termsVersion ? { termsVersion } : {}),
+          ...(typeof privacyVersion === 'string' && privacyVersion ? { privacyVersion } : {}),
+        },
+        token
+      );
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem(`lml_auth_synced_${cred.user.uid}`, '1');
+      }
+      if (syncRes?.data) {
+        setProfile(syncRes.data);
+        if (syncRes.data.referredBy) clearPendingReferralCode();
+      }
+      await cred.user.getIdToken(true);
+      const tokenResult = await cred.user.getIdTokenResult();
+      setRole(tokenResult.claims.role || 'customer');
+      await sendEmailVerification(cred.user);
+      return cred.user;
+    } finally {
+      manualAuthInFlightRef.current = false;
+    }
   };
 
   const resolveUserRoleAndSync = async (user, syncPayload = {}) => {
     const token = await user.getIdToken();
-    const syncRes = await syncAuthUser(syncPayload, token).catch(() => null);
+    const effectiveReferral = normalizeReferralCode(
+      syncPayload.referralCode || getPendingReferralCode()
+    );
+    const payload = {
+      ...syncPayload,
+      ...(effectiveReferral ? { referralCode: effectiveReferral } : {}),
+    };
+    const syncRes = await syncAuthUser(payload, token).catch(() => null);
     if (syncRes && typeof sessionStorage !== 'undefined') {
       sessionStorage.setItem(`lml_auth_synced_${user.uid}`, '1');
+    }
+    if (syncRes?.data) {
+      setProfile(syncRes.data);
+      if (syncRes.data.referredBy) {
+        clearPendingReferralCode();
+      }
     }
     await user.getIdToken(true).catch(() => {});
     const tokenResult = await user.getIdTokenResult().catch(() => ({ claims: {} }));
@@ -203,17 +240,24 @@ export function AuthProvider({ children }) {
     return { user, role: finalRole };
   };
 
-  const loginWithEmail = async (email, password, rememberMe = true) => {
+  const loginWithEmail = async (email, password, rememberMe = true, opts = {}) => {
+    manualAuthInFlightRef.current = true;
     try {
-      await setPersistence(
-        auth,
-        rememberMe ? browserLocalPersistence : browserSessionPersistence
-      );
-    } catch {
-      // Ignore persistence errors in restricted WebViews / private mode
+      try {
+        await setPersistence(
+          auth,
+          rememberMe ? browserLocalPersistence : browserSessionPersistence
+        );
+      } catch {
+        // Ignore persistence errors in restricted WebViews / private mode
+      }
+      const cred = await signInWithEmailAndPassword(auth, email, password);
+      return await resolveUserRoleAndSync(cred.user, {
+        ...(opts?.referralCode ? { referralCode: opts.referralCode } : {}),
+      });
+    } finally {
+      manualAuthInFlightRef.current = false;
     }
-    const cred = await signInWithEmailAndPassword(auth, email, password);
-    return resolveUserRoleAndSync(cred.user, {});
   };
 
   const loginWithGoogle = async (legal = {}) => {
@@ -221,27 +265,46 @@ export function AuthProvider({ children }) {
       typeof legal?.termsVersion === 'string' ? legal.termsVersion : '';
     const privacyVersion =
       typeof legal?.privacyVersion === 'string' ? legal.privacyVersion : '';
+    const referralCode =
+      typeof legal?.referralCode === 'string' ? legal.referralCode : '';
 
-    let cred;
+    manualAuthInFlightRef.current = true;
     try {
-      cred = await signInWithPopup(auth, googleProvider);
-    } catch (err) {
-      if (
-        err?.code === 'auth/popup-blocked' ||
-        err?.code === 'auth/operation-not-supported-in-this-environment'
-      ) {
-        await signInWithRedirect(auth, googleProvider);
-        return { user: null, role: 'customer', redirected: true };
+      let cred;
+      try {
+        cred = await signInWithPopup(auth, googleProvider);
+      } catch (err) {
+        if (
+          err?.code === 'auth/popup-blocked' ||
+          err?.code === 'auth/operation-not-supported-in-this-environment'
+        ) {
+          await signInWithRedirect(auth, googleProvider);
+          return { user: null, role: 'customer', redirected: true };
+        }
+        throw err;
       }
-      throw err;
-    }
 
-    return resolveUserRoleAndSync(cred.user, {
-      name: cred.user.displayName || '',
-      avatarUrl: cred.user.photoURL || '',
-      ...(termsVersion ? { termsVersion } : {}),
-      ...(privacyVersion ? { privacyVersion } : {}),
-    });
+      return await resolveUserRoleAndSync(cred.user, {
+        name: cred.user.displayName || '',
+        avatarUrl: cred.user.photoURL || '',
+        ...(referralCode ? { referralCode } : {}),
+        ...(termsVersion ? { termsVersion } : {}),
+        ...(privacyVersion ? { privacyVersion } : {}),
+      });
+    } finally {
+      manualAuthInFlightRef.current = false;
+    }
+  };
+
+  const applyReferralCode = async (referralCode) => {
+    if (!auth.currentUser) throw new Error('Please sign in first.');
+    const token = await auth.currentUser.getIdToken();
+    const res = await applyReferralCodeApi(referralCode, token);
+    if (res?.data) {
+      setProfile((prev) => ({ ...(prev || {}), ...res.data }));
+      clearPendingReferralCode();
+    }
+    return res?.data;
   };
 
   const resetPassword = (email) => sendPasswordResetEmail(auth, email);
@@ -311,6 +374,7 @@ export function AuthProvider({ children }) {
         getToken,
         refreshClaims,
         acceptLegalTerms,
+        applyReferralCode,
       }}
     >
       {children}

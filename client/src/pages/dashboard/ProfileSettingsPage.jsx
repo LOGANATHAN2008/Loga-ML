@@ -1,5 +1,20 @@
 import { collection, doc, query, serverTimestamp, updateDoc, where } from 'firebase/firestore';
-import { Copy, Download, KeyRound, Share2, Shield, SlidersHorizontal, Smartphone, Trash2, X } from 'lucide-react';
+import {
+  Check,
+  Copy,
+  Download,
+  KeyRound,
+  Link2,
+  MessageCircle,
+  Share2,
+  Shield,
+  SlidersHorizontal,
+  Smartphone,
+  Tag,
+  Trash2,
+  Users,
+  X,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Link, useNavigate } from 'react-router-dom';
@@ -10,21 +25,30 @@ import { db } from '../../config/firebase';
 import { SITE } from '../../config/site';
 import { useAuth } from '../../context/AuthContext';
 import { useConsent } from '../../context/ConsentContext';
+import { useSettings } from '../../context/SettingsContext';
 import { useCollection } from '../../hooks/useFirestore';
 import { usePwaInstall } from '../../hooks/usePwaInstall';
 import { deleteMyAccount, exportMyData } from '../../services/api';
+import { formatIST } from '../../utils/format';
 
 export default function ProfileSettingsPage() {
-  const { firebaseUser, profile, changePassword, getToken, logout } = useAuth();
+  const { firebaseUser, profile, changePassword, getToken, logout, applyReferralCode } = useAuth();
+  const siteSettings = useSettings('site');
+  const brand = siteSettings?.brand || SITE.brand;
   const { openSettings } = useConsent();
   const { isInstalled, isIos, triggerInstall } = usePwaInstall();
   const navigate = useNavigate();
   const uid = firebaseUser?.uid;
 
-  const { items: referrals } = useCollection(
+  const { items: rawReferrals } = useCollection(
     () => (uid ? query(collection(db, 'referrals'), where('referrerId', '==', uid)) : null),
     [uid]
   );
+  const referrals = [...rawReferrals].sort(
+    (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+  );
+  const rewardedCount = referrals.filter((r) => r.rewardStatus === 'rewarded').length;
+  const pendingCount = referrals.length - rewardedCount;
 
   const [form, setForm] = useState({
     name: '',
@@ -33,6 +57,10 @@ export default function ProfileSettingsPage() {
     websiteOrInstagram: '',
   });
   const [newPassword, setNewPassword] = useState('');
+  const [friendRefCode, setFriendRefCode] = useState('');
+  const [applyingRef, setApplyingRef] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [saving, setSaving] = useState(false);
   const [exportingData, setExportingData] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -129,9 +157,65 @@ export default function ProfileSettingsPage() {
     }
   };
 
-  const referralLink = profile?.referralCode
-    ? `${window.location.origin}/register?ref=${profile.referralCode}`
+  const origin =
+    typeof window !== 'undefined' ? window.location.origin : SITE.siteUrl || 'https://book.loganathanm.in';
+  const referralCode = profile?.referralCode || '';
+  const referralLink = referralCode ? `${origin}/register?ref=${referralCode}` : '';
+  const referralShareMessage = referralCode
+    ? `Hey! Build a premium custom website with ${brand} (starting at ₹599 with free Google Meet consultation & live 5-stage tracking).\n\nJoin with my referral code *${referralCode}*:\n${referralLink}`
     : '';
+  const whatsappShareHref = referralShareMessage
+    ? `https://wa.me/?text=${encodeURIComponent(referralShareMessage)}`
+    : '#';
+
+  const handleCopyCode = async () => {
+    if (!referralCode) return;
+    await navigator.clipboard.writeText(referralCode);
+    setCopiedCode(true);
+    toast.success('Referral code copied!');
+    window.setTimeout(() => setCopiedCode(false), 1800);
+  };
+
+  const handleCopyLink = async () => {
+    if (!referralLink) return;
+    await navigator.clipboard.writeText(referralLink);
+    setCopiedLink(true);
+    toast.success('Referral invite link copied!');
+    window.setTimeout(() => setCopiedLink(false), 1800);
+  };
+
+  const handleNativeShare = async () => {
+    if (!referralLink) return;
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: `Join ${brand} with my referral code ${referralCode}`,
+          text: `Build your custom website with ${brand}! Join with my referral code ${referralCode}:`,
+          url: referralLink,
+        });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    await handleCopyLink();
+  };
+
+  const handleApplyFriendCode = async (e) => {
+    e.preventDefault();
+    const cleaned = friendRefCode.trim().toUpperCase();
+    if (!cleaned) return;
+    setApplyingRef(true);
+    try {
+      await applyReferralCode(cleaned);
+      setFriendRefCode('');
+      toast.success('Referral code applied! Thank you for joining through a friend.');
+    } catch (err) {
+      toast.error(err.message || 'Unable to apply referral code.');
+    } finally {
+      setApplyingRef(false);
+    }
+  };
 
   const inputClass =
     'min-h-[46px] w-full rounded-btn border border-blue-200 bg-slate-50 px-4 text-sm text-slate-900 focus:border-blue-600 focus:bg-white focus:outline-none';
@@ -166,34 +250,172 @@ export default function ProfileSettingsPage() {
             />
           </div>
 
-          <div className="card-luxury p-6 space-y-3">
-            <h2 className="font-heading text-base font-bold text-slate-900 flex items-center gap-2">
-              <Share2 size={18} className="text-blue-600" />
-              <span>Your Referral Code</span>
-            </h2>
-            <div className="flex items-center justify-between rounded-btn border border-blue-200 bg-blue-50/70 px-4 py-3">
-              <span className="font-heading text-base font-bold text-blue-700">
-                {profile?.referralCode || '...'}
+          <div className="card-luxury p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-heading text-base font-bold text-slate-900 flex items-center gap-2">
+                <Share2 size={18} className="text-blue-600" />
+                <span>Your Referral Code</span>
+              </h2>
+              <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[11px] font-bold text-blue-700">
+                <Users size={12} />
+                <span>{referrals.length}</span>
               </span>
+            </div>
+
+            {/* Code Box */}
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/70 px-4 py-3">
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                  Referral Code
+                </p>
+                <p className="font-heading text-base font-bold text-blue-700 tracking-wide">
+                  {referralCode || '...'}
+                </p>
+              </div>
               <button
                 type="button"
-                onClick={async () => {
-                  await navigator.clipboard.writeText(referralLink || profile?.referralCode || '');
-                  toast.success('Referral link copied!');
-                }}
-                aria-label="Copy referral link"
-                className="text-blue-600 hover:text-blue-800"
+                onClick={handleCopyCode}
+                disabled={!referralCode}
+                aria-label="Copy referral code"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-3 text-xs font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-50"
               >
-                <Copy size={16} />
+                {copiedCode ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
+                <span>{copiedCode ? 'Copied' : 'Copy'}</span>
               </button>
             </div>
-            <p className="text-xs text-slate-600">
-              Total Referrals: <strong className="text-slate-900">{referrals.length}</strong> (Rewarded:{' '}
-              <strong className="text-emerald-700">
-                {referrals.filter((r) => r.rewardStatus === 'rewarded').length}
-              </strong>
-              )
-            </p>
+
+            {/* Invite Link Box */}
+            {referralLink && (
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+                <span className="truncate font-mono text-[11px] text-slate-600">{referralLink}</span>
+                <button
+                  type="button"
+                  onClick={handleCopyLink}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-50"
+                >
+                  {copiedLink ? <Check size={12} className="text-emerald-600" /> : <Link2 size={12} />}
+                  <span>{copiedLink ? 'Copied' : 'Copy Link'}</span>
+                </button>
+              </div>
+            )}
+
+            {/* Share Buttons */}
+            <div className="grid grid-cols-2 gap-2">
+              <a
+                href={whatsappShareHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-btn bg-emerald-600 px-3 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 ${
+                  !referralCode ? 'pointer-events-none opacity-50' : ''
+                }`}
+              >
+                <MessageCircle size={15} />
+                <span>WhatsApp</span>
+              </a>
+              <button
+                type="button"
+                onClick={handleNativeShare}
+                disabled={!referralCode}
+                className="btn-gold min-h-[40px] px-3 text-xs gap-1.5 disabled:opacity-50"
+              >
+                <Share2 size={15} />
+                <span>Share</span>
+              </button>
+            </div>
+
+            {/* Stats Row */}
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-xl border border-blue-100 bg-slate-50 p-2.5">
+                <p className="text-[10px] font-medium text-slate-500">Total</p>
+                <p className="mt-0.5 font-heading text-base font-bold text-slate-900">
+                  {referrals.length}
+                </p>
+              </div>
+              <div className="rounded-xl border border-amber-100 bg-amber-50/60 p-2.5">
+                <p className="text-[10px] font-medium text-amber-700">Pending</p>
+                <p className="mt-0.5 font-heading text-base font-bold text-amber-800">
+                  {pendingCount}
+                </p>
+              </div>
+              <div className="rounded-xl border border-emerald-100 bg-emerald-50/70 p-2.5">
+                <p className="text-[10px] font-medium text-emerald-700">Rewarded</p>
+                <p className="mt-0.5 font-heading text-base font-bold text-emerald-700">
+                  {rewardedCount}
+                </p>
+              </div>
+            </div>
+
+            {/* Referred Friends History */}
+            {referrals.length > 0 && (
+              <div className="space-y-1.5 border-t border-blue-100 pt-3">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Referred Friends
+                </p>
+                <div className="max-h-40 space-y-1.5 overflow-y-auto pr-0.5">
+                  {referrals.map((ref) => {
+                    const label =
+                      ref.referredName ||
+                      (ref.referredEmail ? `${ref.referredEmail.split('@')[0]}` : 'Friend');
+                    const isRewarded = ref.rewardStatus === 'rewarded';
+                    return (
+                      <div
+                        key={ref.id}
+                        className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50/80 px-3 py-2 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-slate-800">{label}</p>
+                          <p className="text-[10px] text-slate-400">
+                            {ref.createdAt ? formatIST(ref.createdAt, { timeStyle: undefined }) : 'Joined'}
+                          </p>
+                        </div>
+                        <span
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold capitalize ${
+                            isRewarded
+                              ? 'bg-emerald-100 text-emerald-700'
+                              : 'bg-amber-100 text-amber-800'
+                          }`}
+                        >
+                          {ref.rewardStatus || 'pending'}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Apply a Friend's Code (only if not already referred) */}
+            {profile && !profile.referredBy && (
+              <form
+                onSubmit={handleApplyFriendCode}
+                className="space-y-2 border-t border-blue-100 pt-3"
+              >
+                <label
+                  htmlFor="apply-friend-ref"
+                  className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600"
+                >
+                  <Tag size={12} className="text-blue-600" />
+                  <span>Have a friend&apos;s referral code?</span>
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    id="apply-friend-ref"
+                    type="text"
+                    value={friendRefCode}
+                    onChange={(e) => setFriendRefCode(e.target.value.toUpperCase())}
+                    placeholder="Enter code (e.g. LML...)"
+                    className="min-h-[38px] min-w-0 flex-1 rounded-btn border border-blue-200 bg-slate-50 px-3 text-xs uppercase text-slate-900 placeholder:normal-case focus:border-blue-600 focus:bg-white focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={applyingRef || !friendRefCode.trim()}
+                    className="btn-gold-outline min-h-[38px] px-3 text-xs disabled:opacity-50"
+                  >
+                    {applyingRef ? 'Applying...' : 'Apply'}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
 
           {!isInstalled && (

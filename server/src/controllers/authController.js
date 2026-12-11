@@ -1,5 +1,6 @@
 import {
   acceptUserLegalTerms,
+  applyUserReferralCode,
   deleteUserAccountData,
   exportUserAccountData,
   markUserPwaInstalled,
@@ -45,6 +46,14 @@ export const deleteMyAccount = asyncHandler(async (req, res) => {
 export const postPwaInstalled = asyncHandler(async (req, res) => {
   const result = await markUserPwaInstalled(req.user.uid);
   res.json({ ok: true, data: result });
+});
+
+export const postApplyReferral = asyncHandler(async (req, res) => {
+  const profile = await applyUserReferralCode({
+    uid: req.user.uid,
+    referralCode: req.body.referralCode,
+  });
+  res.json({ ok: true, data: profile });
 });
 
 export const getCurrentUser = asyncHandler(async (req, res) => {

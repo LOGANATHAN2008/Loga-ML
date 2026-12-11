@@ -529,6 +529,14 @@ export function syncAuthUser(payload, token) {
   });
 }
 
+export function applyReferralCodeApi(referralCode, token) {
+  return request('/auth/referral', {
+    method: 'POST',
+    token,
+    body: JSON.stringify({ referralCode }),
+  });
+}
+
 // Slots & Bookings
 export function fetchAvailableSlots(date) {
   return request(`/slots?date=${encodeURIComponent(date)}`);
