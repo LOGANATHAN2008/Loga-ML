@@ -13,10 +13,9 @@ export default defineConfig({
       registerType: 'prompt',
       injectRegister: null,
       manifestFilename: 'manifest.webmanifest',
-      includeAssets: ['favicon.svg', 'offline.html', 'icons/*.png'],
       injectManifest: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        globIgnores: ['**/videos/**', '**/templates/**', '**/manifest.json'],
+        globIgnores: ['index.html', '**/index.html', '**/videos/**', '**/templates/**', '**/manifest.json'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
       },
       manifest: {

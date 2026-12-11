@@ -32,6 +32,10 @@ export default function PwaUpdatePrompt() {
           },
           onRegisteredSW(_swUrl, registration) {
             if (!registration) return;
+            if (registration.waiting) {
+              setNeedRefresh(true);
+            }
+            registration.update().catch(() => {});
             checkIntervalId = window.setInterval(() => {
               if (document.visibilityState === 'visible') {
                 registration.update().catch(() => {});

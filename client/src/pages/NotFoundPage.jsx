@@ -1,9 +1,76 @@
 import { ArrowLeft } from 'lucide-react';
+import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { usePageMeta } from '../hooks/usePageMeta';
 
+const SW_HEAL_KEY = 'lml_sw_404_heal';
+
 export default function NotFoundPage() {
   const { pathname } = useLocation();
+
+  useEffect(() => {
+    if (
+      typeof window === 'undefined' ||
+      !import.meta.env.PROD ||
+      !('serviceWorker' in navigator) ||
+      !navigator.onLine
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    navigator.serviceWorker
+      .getRegistration()
+      .then((reg) => {
+        if (cancelled || !reg) return;
+        const attemptHealReload = (sw) => {
+          try {
+            const lastPath = sessionStorage.getItem(SW_HEAL_KEY);
+            if (lastPath === pathname) return;
+            sessionStorage.setItem(SW_HEAL_KEY, pathname);
+          } catch {
+            return;
+          }
+          if (sw) {
+            let reloaded = false;
+            const doReload = () => {
+              if (reloaded) return;
+              reloaded = true;
+              window.location.reload();
+            };
+            navigator.serviceWorker.addEventListener('controllerchange', doReload, { once: true });
+            sw.postMessage({ type: 'SKIP_WAITING' });
+            window.setTimeout(doReload, 1200);
+          }
+        };
+
+        if (reg.waiting) {
+          attemptHealReload(reg.waiting);
+          return;
+        }
+        if (reg.installing) {
+          reg.installing.addEventListener('statechange', () => {
+            if (!cancelled && reg.waiting) attemptHealReload(reg.waiting);
+          });
+        }
+        reg.update().then(() => {
+          if (cancelled) return;
+          if (reg.waiting) {
+            attemptHealReload(reg.waiting);
+          } else if (reg.installing) {
+            reg.installing.addEventListener('statechange', () => {
+              if (!cancelled && reg.waiting) attemptHealReload(reg.waiting);
+            });
+          }
+        }).catch(() => {});
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname]);
+
   usePageMeta({
     title: 'Page Not Found',
     description: 'The requested page could not be found.',
