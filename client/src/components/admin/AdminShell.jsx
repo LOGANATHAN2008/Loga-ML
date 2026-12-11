@@ -124,6 +124,17 @@ export default function AdminShell({
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [globalQuery, setGlobalQuery] = useState('');
 
+  const effectiveAdminRole = adminRole || 'owner';
+
+  const visibleGroups = useMemo(
+    () =>
+      ADMIN_NAV_GROUPS.map((grp) => ({
+        ...grp,
+        items: grp.items.filter((item) => item.roles.includes(effectiveAdminRole)),
+      })).filter((grp) => grp.items.length > 0),
+    [effectiveAdminRole]
+  );
+
   const quickNavItems = useMemo(() => {
     const preferredIds = [
       'analytics',
@@ -149,8 +160,6 @@ export default function AdminShell({
     const rest = flat.filter((item) => !preferredIds.includes(item.id));
     return [...ordered, ...rest];
   }, [visibleGroups]);
-
-  const effectiveAdminRole = adminRole || 'owner';
 
   const currentMeta = useMemo(() => {
     for (const grp of ADMIN_NAV_GROUPS) {
@@ -185,15 +194,6 @@ export default function AdminShell({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
-
-  const visibleGroups = useMemo(
-    () =>
-      ADMIN_NAV_GROUPS.map((grp) => ({
-        ...grp,
-        items: grp.items.filter((item) => item.roles.includes(effectiveAdminRole)),
-      })).filter((grp) => grp.items.length > 0),
-    [effectiveAdminRole]
-  );
 
   const searchResults = useMemo(() => {
     const q = globalQuery.trim().toLowerCase();
