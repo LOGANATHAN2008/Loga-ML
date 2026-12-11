@@ -822,11 +822,203 @@ export const CATEGORY_BLUEPRINTS = {
       { quote: 'Our families still talk about how smoothly the guest logistics ran for 400 attendees.', author: 'Rajeshwari Devi', role: 'Mother of the Bride', initials: 'RD' },
     ],
   },
+
+  Coaching: {
+    eyebrow: 'Bootcamps & Mentorship',
+    aboutEyebrow: 'Methodology',
+    servicesEyebrow: 'Learning Tracks',
+    servicesTitle: 'Structured Cohorts, Mock Tests & 1-on-1 Mentorship',
+    galleryEyebrow: 'Campus & Batches',
+    galleryTitle: 'Live Workshops, Study Pods & Ranker Highlights',
+    pricingEyebrow: 'Programs',
+    pricingTitle: 'Course Batches & Mentorship Tiers',
+    contactEyebrow: 'Demo Session',
+    contactTitle: 'Book a Free Counseling & Demo Class',
+    ctaPrimary: 'View Courses',
+    ctaSecondary: 'Book Free Demo',
+    formFieldLabel: 'Preferred Batch / Track',
+    photos: [
+      'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1000&q=80',
+      'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1000&q=80',
+      'https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=1000&q=80',
+      'https://images.unsplash.com/photo-1501504905252-473c47e087f8?auto=format&fit=crop&w=1000&q=80',
+      'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=1000&q=80',
+    ],
+    stats: [
+      { value: '18,000+', label: 'Alumni Placed' },
+      { value: '94%', label: 'Completion Rate' },
+      { value: '1:1', label: 'Mentor Reviews' },
+      { value: '4.9★', label: 'Learner Rating' },
+    ],
+    features: [
+      { title: 'Interactive Live Classes', desc: 'Small-group live sessions with recorded replay libraries and annotated notes.' },
+      { title: 'Weekly Mock Analytics', desc: 'Timed adaptive assessments highlighting weak topics and speed accuracy.' },
+      { title: 'Dedicated Mentor Pods', desc: 'Weekly doubt-clearing calls and personalized study roadmaps.' },
+      { title: 'Capstone Projects', desc: 'Real portfolio assignments reviewed line by line by industry leads.' },
+      { title: 'Placement & Career Prep', desc: 'Resume clinics, mock interviews, and direct hiring partner referrals.' },
+      { title: 'Mobile Revision App', desc: 'Flashcards, audio summaries, and offline quiz decks on the go.' },
+    ],
+    packages: [
+      { tier: 'Foundation', name: 'Recorded + Weekly Live Q&A', price: '₹7,999', unit: '/ course', perks: ['6 Months Full Video Access', 'Downloadable Workbooks', '10 Mock Tests Included', 'Certificate of Completion'] },
+      { tier: 'Pro Cohort', name: 'Live Mentored Bootcamp', price: '₹18,500', unit: '/ batch', featured: true, perks: ['12 Weeks Live Interactive Classes', 'Weekly 1-on-1 Mentor Feedback', 'Portfolio Capstone Review', 'Placement Referral Network'] },
+      { tier: 'VIP Track', name: 'Personal 1-on-1 Coaching', price: '₹39,000', unit: '/ quarter', perks: ['Private Custom Curriculum', 'Unlimited Doubt Support', 'Executive Interview Drills', 'Lifetime Alumni Community'] },
+    ],
+    reviews: [
+      { quote: 'Cleared my target role interview within six weeks thanks to the weekly mock drills.', author: 'Karthik Rajan', role: 'Cohort Graduate • Chennai', initials: 'KR' },
+      { quote: 'Clear concept explanations without fluff — every single live class kept us engaged.', author: 'Pooja Iyer', role: 'Product Track Alumni', initials: 'PI' },
+      { quote: 'My score jumped 34% after following the structured diagnostic feedback.', author: 'Samarth Joshi', role: 'Ranker Cohort 2026', initials: 'SJ' },
+    ],
+  },
+
+  Photography: {
+    eyebrow: 'Visual Storytelling Studio',
+    aboutEyebrow: 'Behind the Lens',
+    servicesEyebrow: 'Studio Specialties',
+    servicesTitle: 'Editorial Portraits, Commercial Campaigns & Cinema',
+    galleryEyebrow: 'Selected Frames',
+    galleryTitle: 'Lookbooks, Architecture & Studio Portraits',
+    pricingEyebrow: 'Shoot Packages',
+    pricingTitle: 'Portrait, Brand & Commercial Production Tiers',
+    contactEyebrow: 'Book a Shoot',
+    contactTitle: 'Check Studio Dates & Commission Brief',
+    ctaPrimary: 'View Lookbook',
+    ctaSecondary: 'Book Session',
+    formFieldLabel: 'Shoot Package',
+    photos: [
+      'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1542038784456-1ea8e935640e?auto=format&fit=crop&w=1000&q=80',
+      'https://images.unsplash.com/photo-1452587925148-ce544e77e70d?auto=format&fit=crop&w=1000&q=80',
+      'https://images.unsplash.com/photo-1554048612-b6a482bc67e5?auto=format&fit=crop&w=1000&q=80',
+      'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?auto=format&fit=crop&w=1000&q=80',
+      'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1000&q=80',
+    ],
+    stats: [
+      { value: '620+', label: 'Shoots Delivered' },
+      { value: '48h', label: 'Proof Turnaround' },
+      { value: '8K RAW', label: 'Cinema Capture' },
+      { value: '100%', label: 'Color Graded' },
+    ],
+    features: [
+      { title: 'Daylight Cyclorama Studio', desc: 'Private 2,400 sq ft shooting loft with Profoto strobes and tethered preview.' },
+      { title: 'Brand Campaign Direction', desc: 'Moodboarding, wardrobe styling, set design, and commercial retouching.' },
+      { title: 'Editorial Portrait Sessions', desc: 'Founder headshots, magazine profiles, and monochrome fine-art prints.' },
+      { title: '4K & 8K Reel Cinema', desc: 'Stabilized cinema gimbals, crisp foley audio, and vertical social cuts.' },
+      { title: 'Private Client Galleries', desc: 'Password-protected online proofing links with instant high-res download.' },
+      { title: 'Museum Archival Prints', desc: 'Fine-art Hahnemuhle framing and linen-bound heirloom coffee table books.' },
+    ],
+    packages: [
+      { tier: 'Portrait', name: 'Personal Branding Session', price: '₹12,000', unit: '/ 2 hrs', perks: ['Studio or Outdoor Location', '18 Hand-Retouched Finals', '2 Wardrobe Changes', '48-Hour Online Gallery'] },
+      { tier: 'Brand Day', name: 'Full-Day Commercial Campaign', price: '₹38,000', unit: '/ day', featured: true, perks: ['60+ Campaign Images', '3 Vertical 4K Reels', 'Tethered Creative Review', 'Full Commercial Licensing'] },
+      { tier: 'Production', name: 'Editorial Film & Lookbook', price: '₹75,000', unit: '/ production', perks: ['Multi-Day Crew & Lighting', 'Director Cut + Raw Stills', 'Color Grade Mastering', 'Archival Print Box Set'] },
+    ],
+    reviews: [
+      { quote: 'Made our entire team relaxed on camera and delivered campaign frames within two days.', author: 'Tara Singhania', role: 'Creative Lead • Mumbai', initials: 'TS' },
+      { quote: 'The lighting tone gave our skincare launch immediate luxury shelf presence.', author: 'Aditi Nair', role: 'Founder • Pure Botanics', initials: 'AN' },
+      { quote: 'Sharpest architectural compositions we have ever featured in our brochures.', author: 'Kabir Mehta', role: 'Principal Architect', initials: 'KM' },
+    ],
+  },
+
+  Automobile: {
+    eyebrow: 'Automotive & Mobility',
+    aboutEyebrow: 'Engineering Craft',
+    servicesEyebrow: 'Showroom & Garage',
+    servicesTitle: 'Precision Detailing, EV Sales & Performance Care',
+    galleryEyebrow: 'Showroom Floor',
+    galleryTitle: 'Flagship Builds, PPF Bays & Electric Mobility',
+    pricingEyebrow: 'Care Packages',
+    pricingTitle: 'Detailing, Ceramic & Scheduled Service Plans',
+    contactEyebrow: 'Book Test Drive / Bay',
+    contactTitle: 'Reserve Your Showroom Visit or Service Slot',
+    ctaPrimary: 'View Packages',
+    ctaSecondary: 'Book Test Drive',
+    formFieldLabel: 'Selected Model / Care Tier',
+    photos: [
+      'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1000&q=80',
+      'https://images.unsplash.com/photo-1583121274602-3e2820c69888?auto=format&fit=crop&w=1000&q=80',
+      'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1000&q=80',
+      'https://images.unsplash.com/photo-1542362567-b07e54358753?auto=format&fit=crop&w=1000&q=80',
+      'https://images.unsplash.com/photo-1617788138017-80ad40651399?auto=format&fit=crop&w=1000&q=80',
+    ],
+    stats: [
+      { value: '2,400+', label: 'Vehicles Protected' },
+      { value: '5-Yr', label: 'Ceramic Warranty' },
+      { value: 'OBD-II', label: 'Live Telemetry' },
+      { value: 'Doorstep', label: 'Flatbed Pickup' },
+    ],
+    features: [
+      { title: 'Self-Healing PPF Bay', desc: 'Dust-free laser-cut paint protection films installed under cleanroom lighting.' },
+      { title: 'EV Fast-Charge Hub', desc: 'DC rapid charging bays paired with barista customer waiting lounges.' },
+      { title: 'Test Drive Concierge', desc: 'Home-delivered test vehicles and transparent on-road EMI breakdowns.' },
+      { title: '9H Graphene Ceramic', desc: 'Hydrophobic mirror gloss rated against monsoon rain and UV oxidation.' },
+      { title: 'Acoustic & Leather Trim', desc: 'OEM-grade interior deep steam sanitization and road-noise dampening.' },
+      { title: 'Flatbed Doorstep Pickup', desc: 'Insured enclosed carrier pickup and video inspection updates via WhatsApp.' },
+    ],
+    packages: [
+      { tier: 'Refresh', name: 'Signature Deep Detail & Wax', price: '₹4,999', unit: '/ vehicle', perks: ['Foam Snow Wash & Clay Bar', 'Interior Steam & Leather Balm', 'Engine Bay Dress-Up', 'Same-Day Delivery'] },
+      { tier: 'Shield Pro', name: '9H Ceramic 5-Year Armor', price: '₹24,500', unit: '/ complete coat', featured: true, perks: ['3-Stage Paint Correction', 'Dual Layer 9H Graphene', 'Glass & Alloy Protection', 'Annual Free Top-Up Coat'] },
+      { tier: 'Flagship', name: 'Full Body Self-Healing PPF', price: '₹89,000', unit: '/ 7-year warranty', perks: ['200-Micron TPU Optical Film', 'Edge-Wrapped Seamless Panels', 'Stone-Chip Impact Warranty', 'Courtesy Flatbed Transit'] },
+    ],
+    reviews: [
+      { quote: 'Zero swirl marks under sunlight — the ceramic finish made my sedan look better than delivery day.', author: 'Sandeep Reddy', role: 'BMW Owner • Hyderabad', initials: 'SR' },
+      { quote: 'Transparent test-drive booking and zero hidden paperwork when upgrading our EV.', author: 'Meenakshi Pillai', role: 'Bengaluru Client', initials: 'MP' },
+      { quote: 'Live video updates at every detailing stage gave me complete peace of mind.', author: 'Harish Kumar', role: 'Collector Garage', initials: 'HK' },
+    ],
+  },
+
+  Law: {
+    eyebrow: 'Legal Counsel & Advisory',
+    aboutEyebrow: 'Practice Values',
+    servicesEyebrow: 'Practice Areas',
+    servicesTitle: 'Decisive Representation Across Corporate, IP & Civil Law',
+    galleryEyebrow: 'Chambers & Partners',
+    galleryTitle: 'Boardrooms, Chambers & Published Precedents',
+    pricingEyebrow: 'Retainers',
+    pricingTitle: 'Transparent Consultations & Startup Legal Plans',
+    contactEyebrow: 'Confidential Consultation',
+    contactTitle: 'Schedule a Confidential Case Review',
+    ctaPrimary: 'Practice Areas',
+    ctaSecondary: 'Book Consultation',
+    formFieldLabel: 'Legal Matter Type',
+    photos: [
+      'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1505664194779-8beaceb93744?auto=format&fit=crop&w=1000&q=80',
+      'https://images.unsplash.com/photo-1450101499163-c8848c66ca85?auto=format&fit=crop&w=1000&q=80',
+      'https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&w=1000&q=80',
+      'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=1000&q=80',
+      'https://images.unsplash.com/photo-1560264280-88b68371db39?auto=format&fit=crop&w=1000&q=80',
+    ],
+    stats: [
+      { value: '28+', label: 'Years Practice' },
+      { value: '450+', label: 'Deals Closed' },
+      { value: '98%', label: 'Client Retention' },
+      { value: '24h', label: 'Draft Turnaround' },
+    ],
+    features: [
+      { title: 'Corporate & M&A Advisory', desc: 'Shareholder pacts, seed term sheets, due diligence, and board governance.' },
+      { title: 'Intellectual Property & Trademarks', desc: 'Brand filings, copyright defense, SaaS licensing, and infringement notices.' },
+      { title: 'Commercial Arbitration', desc: 'Strategic dispute resolution focused on preserving business continuity.' },
+      { title: 'Real Estate Title Due Diligence', desc: 'Multi-decade encumbrance verification, RERA scrutiny, and lease deeds.' },
+      { title: 'Cross-Border Tax & FEMA', desc: 'Clean structuring for founders expanding across India, US, and Singapore.' },
+      { title: 'Fixed-Fee Contract Desk', desc: 'Clear NDAs, employment letters, and SaaS Terms drafted within 48 hours.' },
+    ],
+    packages: [
+      { tier: 'Consultation', name: 'Senior Partner Strategy Call', price: '₹3,500', unit: '/ 45 mins', perks: ['Confidential Case Merit Review', 'Written Risk Summary Note', 'Clear Next-Step Action Plan', 'Adjusted If Retained'] },
+      { tier: 'Startup Desk', name: 'Founder Legal & IP Kit', price: '₹24,000', unit: '/ bundle', featured: true, perks: ['Co-Founder SHA & Vesting', 'Trademark Class Filing', 'Privacy, Terms & MSA', 'Compliance Checklist Review'] },
+      { tier: 'Retainer', name: 'Fractional General Counsel', price: '₹48,000', unit: '/ month', perks: ['Unlimited Contract Redlines', 'Monthly Board Compliance', 'Trademark & IP Watch', 'Priority Partner WhatsApp Line'] },
+    ],
+    reviews: [
+      { quote: 'Spotted two critical IP clauses in our enterprise MSA that saved our company months of liability.', author: 'Rohan Malhotra', role: 'SaaS Founder • Bengaluru', initials: 'RM' },
+      { quote: 'Calm, sharp courtroom preparation combined with refreshingly clear billing.', author: 'Sunita Deshpande', role: 'Director • Manufacturing', initials: 'SD' },
+      { quote: 'Our seed round closed two weeks ahead of schedule thanks to their rapid drafting.', author: 'Vikramjit Oberoi', role: 'Managing Partner', initials: 'VO' },
+    ],
+  },
 };
 
-// Complete 108 Distinct Templates (84+ Standard + 40+ Interactive Three.js 3D WebGL Sites!)
+// Complete 128 Distinct Templates (82 Classic/Modern/Luxury + 46 Interactive Three.js 3D WebGL Sites!)
 const RAW_TEMPLATES = [
-  // ================= 1. HOTEL & RESORTS (8) =================
+  // ================= 1. HOTEL & RESORTS (10) =================
   { id: 'hotel-01', category: 'Hotel', title: 'Aurelia Grand Hotel & Spa', styleKey: 'luxury-dark-gold', is3d: false, scene3d: 'crystal', city: 'Bengaluru', tagline: 'Five-Star Heritage Sanctuary & Rooftop Gastronomy', heroTitle: 'Where Timeless Elegance Meets Quiet Luxury.' },
   { id: 'hotel-02', category: 'Hotel', title: 'Azure Bay Horizon Resort', styleKey: '3d-neon-cyber', is3d: true, scene3d: 'wave', city: 'Goa', tagline: '3D Oceanfront Infinity Resort & Yacht Club', heroTitle: 'Sculpted Over Ocean Horizons in Living 3D.' },
   { id: 'hotel-03', category: 'Hotel', title: 'The Ivory Veranda Boutique', styleKey: 'warm-editorial', is3d: false, scene3d: 'particles', city: 'Jaipur', tagline: 'Restored Haveli Courtyard & Private Plunge Villas', heroTitle: 'Slow Mornings Amid Sandstone Courtyards.' },
@@ -835,8 +1027,10 @@ const RAW_TEMPLATES = [
   { id: 'hotel-06', category: 'Hotel', title: 'Emerald Backwater Sanctuary', styleKey: '3d-emerald-gold', is3d: true, scene3d: 'spheres', city: 'Alleppey', tagline: '3D Eco-Luxury Floating Villas & Ayurvedic Spa', heroTitle: 'Serene Waterfront Calm Reimagined.' },
   { id: 'hotel-07', category: 'Hotel', title: 'Maison Blanc City Hotel', styleKey: 'minimal-studio', is3d: false, scene3d: 'cubes', city: 'New Delhi', tagline: 'Minimalist Diplomat Suites & Espresso Atrium', heroTitle: 'Architectural Poise in the Capital Core.' },
   { id: 'hotel-08', category: 'Hotel', title: 'Solstice Desert Dunes Camp', styleKey: '3d-crimson-gold', is3d: true, scene3d: 'particles', city: 'Jaisalmer', tagline: '3D Starlit Luxury Glamping & Royal Dining', heroTitle: 'Sleep Beneath Endless Golden Constellations.' },
+  { id: 'hotel-09', category: 'Hotel', title: 'Cliffside Oceanic 3D Sanctuary', styleKey: '3d-neon-cyber', is3d: true, scene3d: 'crystal', city: 'Varkala', tagline: '3D Sea-Cliff Infinity Villas & Surf Concierge', heroTitle: 'Suspended Above Turquoise Waves & Horizon Gold.' },
+  { id: 'hotel-10', category: 'Hotel', title: 'Highland Mist Tea Bungalow', styleKey: 'warm-editorial', is3d: false, scene3d: 'wave', city: 'Munnar', tagline: '1920s Planter Heritage Estate & Fireplace Suites', heroTitle: 'Misty Tea Hills and Timeless Colonial Warmth.' },
 
-  // ================= 2. SCHOOLS (8) =================
+  // ================= 2. SCHOOLS (10) =================
   { id: 'school-01', category: 'School', title: 'Oakridge International Academy', styleKey: 'royal-academic', is3d: false, scene3d: 'spheres', city: 'Bengaluru', tagline: 'IB & Cambridge Global K-12 Discovery Campus', heroTitle: 'Inspiring Confident Thinkers for Tomorrow.' },
   { id: 'school-02', category: 'School', title: 'Quantum STEM Horizon School', styleKey: '3d-neon-cyber', is3d: true, scene3d: 'torus', city: 'Hyderabad', tagline: 'Interactive 3D Robotics, AI & Olympiad High School', heroTitle: 'Where Young Minds Build Real Innovations in 3D.' },
   { id: 'school-03', category: 'School', title: 'Little Sprouts Montessori', styleKey: 'playful-gradient', is3d: false, scene3d: 'spheres', city: 'Chennai', tagline: 'Joyful Early Learning Gardens & Sensory Pods', heroTitle: 'Curious Wonder Begins in Warm Playful Hands.' },
@@ -845,8 +1039,10 @@ const RAW_TEMPLATES = [
   { id: 'school-06', category: 'School', title: 'Vanguard CBSE Day Scholars', styleKey: 'modern-white-blue', is3d: false, scene3d: 'cubes', city: 'Coimbatore', tagline: 'Smart Digital Classrooms & Olympic Turf Arena', heroTitle: 'Balanced Academics, Sports & Digital Fluency.' },
   { id: 'school-07', category: 'School', title: 'Crestwood Arts Conservatory', styleKey: 'luxury-dark-gold', is3d: false, scene3d: 'particles', city: 'Mumbai', tagline: 'K-12 Academics Integrated with Fine Arts & Music', heroTitle: 'Where Creativity and Scholarship Flourish.' },
   { id: 'school-08', category: 'School', title: 'FutureMinds 3D Coding School', styleKey: '3d-neon-cyber', is3d: true, scene3d: 'cubes', city: 'Noida', tagline: '3D Interactive Tech Campus & Maker Studios', heroTitle: 'Next-Generation Education Powered by Curiosity.' },
+  { id: 'school-09', category: 'School', title: 'Nalanda Global Residential School', styleKey: 'royal-academic', is3d: false, scene3d: 'spheres', city: 'Ooty', tagline: 'Boarding Campus, Equestrian Club & IB Excellence', heroTitle: 'Building Independent Thinkers Amid Pure Hills.' },
+  { id: 'school-10', category: 'School', title: 'PrismCraft 3D Design High', styleKey: '3d-crimson-gold', is3d: true, scene3d: 'crystal', city: 'Pune', tagline: '3D Maker Spaces, Robotics & Visual Arts School', heroTitle: 'Where Imagination Meets Rigorous Engineering.' },
 
-  // ================= 3. COLLEGES & UNIVERSITIES (8) =================
+  // ================= 3. COLLEGES & UNIVERSITIES (10) =================
   { id: 'college-01', category: 'College', title: 'Deccan Institute of Technology', styleKey: 'royal-academic', is3d: false, scene3d: 'spheres', city: 'Bengaluru', tagline: 'NAAC A+ Engineering, AI & Global Placements', heroTitle: 'Engineering Tomorrow’s Global Technology Leaders.' },
   { id: 'college-02', category: 'College', title: 'NovaAI University of Computing', styleKey: '3d-neon-cyber', is3d: true, scene3d: 'torus', city: 'Hyderabad', tagline: '3D Interactive AI Research & Robotics Degree Hub', heroTitle: 'Deep Research Meets Live Industry Immersion.' },
   { id: 'college-03', category: 'College', title: 'Imperial School of Management', styleKey: 'luxury-dark-gold', is3d: false, scene3d: 'crystal', city: 'Mumbai', tagline: 'AACSB Executive MBA & Global Finance Cohort', heroTitle: 'Shaping Boardroom Visionaries Across Markets.' },
@@ -855,6 +1051,8 @@ const RAW_TEMPLATES = [
   { id: 'college-06', category: 'College', title: 'Heritage Arts & Liberal Sciences', styleKey: 'warm-editorial', is3d: false, scene3d: 'particles', city: 'Kolkata', tagline: 'Interdisciplinary Honors Degrees & Cultural Fellows', heroTitle: 'A Century of Critical Inquiry & Bold Voices.' },
   { id: 'college-07', category: 'College', title: 'Nexus Aerospace & Defense College', styleKey: '3d-crimson-gold', is3d: true, scene3d: 'wave', city: 'Pune', tagline: '3D Propulsion Labs, Avionics & Flight Simulators', heroTitle: 'Launching Careers Across Aviation and Space.' },
   { id: 'college-08', category: 'College', title: 'Meridian Law & Policy School', styleKey: 'minimal-studio', is3d: false, scene3d: 'crystal', city: 'New Delhi', tagline: 'Five-Year Integrated BA LLB & Moot Court Honors', heroTitle: 'Advocacy Built on Ethics, Research & Rigor.' },
+  { id: 'college-09', category: 'College', title: 'Vanguard FinTech & Economics Univ', styleKey: 'modern-white-blue', is3d: false, scene3d: 'cubes', city: 'Mumbai', tagline: 'Quantitative Finance, Data Science & Global Co-op', heroTitle: 'Mastering Global Capital & Quantitative Innovation.' },
+  { id: 'college-10', category: 'College', title: 'BioGenome 3D Life Sciences Inst.', styleKey: '3d-emerald-gold', is3d: true, scene3d: 'spheres', city: 'Bengaluru', tagline: '3D Molecular Bioengineering & Pharma Research', heroTitle: 'Discovering Breakthrough Therapies Inside Living Labs.' },
 
   // ================= 4. PORTFOLIOS (10) =================
   { id: 'portfolio-01', category: 'Portfolio', title: 'Logan M — 3D Full-Stack Lab', styleKey: '3d-neon-cyber', is3d: true, scene3d: 'torus', city: 'Bengaluru', tagline: 'Interactive Three.js & AI Product Engineer', heroTitle: 'Building High-Velocity Web Apps & 3D Worlds.' },
@@ -959,6 +1157,30 @@ const RAW_TEMPLATES = [
   { id: 'wedding-02', category: 'Wedding', title: 'Lumina 3D Stage & Gala Events', styleKey: '3d-crimson-gold', is3d: true, scene3d: 'particles', city: 'Mumbai', tagline: 'Interactive 3D Venue Walkthroughs & Sangeet Lighting', heroTitle: 'Light, Florals & Moments Engineered Together.' },
   { id: 'wedding-03', category: 'Wedding', title: 'Marigold & Linen Celebrations', styleKey: 'warm-editorial', is3d: false, scene3d: 'wave', city: 'Jaipur', tagline: 'Intimate Courtyard Mandaps & Heirloom Photography', heroTitle: 'Honoring Every Ritual With Timeless Warmth.' },
   { id: 'wedding-04', category: 'Wedding', title: 'Euphoria Fest & Corporate Galas', styleKey: 'playful-gradient', is3d: false, scene3d: 'spheres', city: 'Hyderabad', tagline: 'Vibrant Concerts, Brand Launches & Award Nights', heroTitle: 'Unforgettable Live Experiences From First Cue.' },
+
+  // ================= 15. COACHING & COURSES (4) =================
+  { id: 'coaching-01', category: 'Coaching', title: 'RankEdge 3D Tech & Exam Prep', styleKey: '3d-neon-cyber', is3d: true, scene3d: 'torus', city: 'Bengaluru', tagline: '3D Interactive Coding, UPSC & GATE Cohort Portal', heroTitle: 'Structured Daily Mastery Built for Top Ranks.' },
+  { id: 'coaching-02', category: 'Coaching', title: 'Scholars Academy JEE & NEET', styleKey: 'royal-academic', is3d: false, scene3d: 'spheres', city: 'Chennai', tagline: 'Hybrid Classroom Test Series & Ranker Mentorship', heroTitle: 'Clarity-First Science Coaching Proven Over 18 Years.' },
+  { id: 'coaching-03', category: 'Coaching', title: 'SkillSprint Creator Bootcamps', styleKey: 'playful-gradient', is3d: false, scene3d: 'cubes', city: 'Remote India', tagline: 'UI/UX, Video Editing & AI Freelance Cohort School', heroTitle: 'Learn High-Income Digital Skills in Live Sprints.' },
+  { id: 'coaching-04', category: 'Coaching', title: 'Apex IAS Executive Mentors', styleKey: 'modern-white-blue', is3d: false, scene3d: 'crystal', city: 'New Delhi', tagline: 'Answer Writing Clinics, Prelims Drills & Interviews', heroTitle: 'Disciplined Preparation Backed by Civil Servants.' },
+
+  // ================= 16. PHOTOGRAPHY & STUDIOS (4) =================
+  { id: 'photography-01', category: 'Photography', title: 'Noir Frame Luxury Studio', styleKey: 'luxury-dark-gold', is3d: false, scene3d: 'crystal', city: 'Mumbai', tagline: 'Editorial Portraits, Fine-Art Prints & Ad Stills', heroTitle: 'Shadow, Light & Emotion Captured Timelessly.' },
+  { id: 'photography-02', category: 'Photography', title: 'Prism 3D Cinema & Motion Loft', styleKey: '3d-crimson-gold', is3d: true, scene3d: 'crystal', city: 'Bengaluru', tagline: '3D Virtual Sets, Product Cinema & Lookbooks', heroTitle: 'Storytelling Engineered at 8K Cinema Fidelity.' },
+  { id: 'photography-03', category: 'Photography', title: 'Daylight Minimal Portrait Co.', styleKey: 'minimal-studio', is3d: false, scene3d: 'cubes', city: 'New Delhi', tagline: 'Architects, Founders & Magazine Editorial Shoots', heroTitle: 'Honest Natural Portraits Without Studio Clutter.' },
+  { id: 'photography-04', category: 'Photography', title: 'GoldenHour Bridal & Travel Film', styleKey: 'warm-editorial', is3d: false, scene3d: 'particles', city: 'Udaipur', tagline: 'Destination Wedding Cinema & Heirloom Books', heroTitle: 'Preserving Fleeting Glances in Warm Film Grain.' },
+
+  // ================= 17. AUTOMOBILE & EV CARE (4) =================
+  { id: 'automobile-01', category: 'Automobile', title: 'Torque 3D Performance & PPF', styleKey: '3d-crimson-gold', is3d: true, scene3d: 'torus', city: 'Bengaluru', tagline: '3D Supercar Detailing, PPF Armor & Dyno Tuning', heroTitle: 'Mirror-Finish Paint Armor & Precision Performance.' },
+  { id: 'automobile-02', category: 'Automobile', title: 'VoltDrive 3D EV Showroom', styleKey: '3d-neon-cyber', is3d: true, scene3d: 'wave', city: 'Pune', tagline: '3D Interactive Electric Mobility & Fast-Charge Hub', heroTitle: 'Silent Electric Performance Ready to Test Drive.' },
+  { id: 'automobile-03', category: 'Automobile', title: 'Crown Motors Luxury Pre-Owned', styleKey: 'luxury-dark-gold', is3d: false, scene3d: 'crystal', city: 'Mumbai', tagline: 'Certified Exotic Marques, Telemetry & White-Glove Care', heroTitle: 'Curated Luxury Automobiles Inspected to Perfection.' },
+  { id: 'automobile-04', category: 'Automobile', title: 'AeroShield Ceramic Detailing', styleKey: 'modern-white-blue', is3d: false, scene3d: 'cubes', city: 'Chennai', tagline: 'Cleanroom 9H Graphene Coat & Express Bay Booking', heroTitle: 'Long-Term Gloss Protection Backed by Warranty.' },
+
+  // ================= 18. LAW FIRMS & LEGAL COUNSEL (4) =================
+  { id: 'law-01', category: 'Law', title: 'Verdict Partners Corporate Law', styleKey: 'luxury-dark-gold', is3d: false, scene3d: 'crystal', city: 'New Delhi', tagline: 'M&A, Venture Financing & Supreme Court Counsel', heroTitle: 'Measured Legal Strategy Protecting Every Milestone.' },
+  { id: 'law-02', category: 'Law', title: 'LexTech 3D IP & Startup Law', styleKey: '3d-neon-cyber', is3d: true, scene3d: 'crystal', city: 'Bengaluru', tagline: '3D SaaS Patents, AI Compliance & Global Incorporation', heroTitle: 'Legal Velocity Built for High-Growth Founders.' },
+  { id: 'law-03', category: 'Law', title: 'Crown Chambers Tax & Arbitration', styleKey: 'royal-academic', is3d: false, scene3d: 'cubes', city: 'Mumbai', tagline: 'Indirect Tax Defense, FEMA & Commercial Tribunals', heroTitle: 'Authoritative Advocacy With Unwavering Integrity.' },
+  { id: 'law-04', category: 'Law', title: 'Accord Minimalist Contract Desk', styleKey: 'minimal-studio', is3d: false, scene3d: 'particles', city: 'Hyderabad', tagline: 'Fixed-Fee Term Sheets, MSAs & Trademark Filings', heroTitle: 'Clear Plain-English Agreements Without Delays.' },
 ];
 
 // Enrich every entry with complete derived showcase metadata + category blueprint defaults

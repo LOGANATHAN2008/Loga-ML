@@ -37,7 +37,7 @@ export default function TemplatesPage() {
   usePageMeta({
     title: `${TOTAL_TEMPLATES_COUNT}+ Website & 3D Interactive Templates`,
     description:
-      'Browse and live-preview 108+ Standard and 3D interactive Three.js templates for Hotels, Schools, Colleges, Portfolios, Businesses, Restaurants, Hospitals, Gyms & Stores.',
+      `Browse and live-preview ${TOTAL_TEMPLATES_COUNT}+ Standard and 3D interactive Three.js templates across 18 categories including Hotels, Schools, Colleges, Portfolios, Businesses, Coaching, Photography, Automobile & Law.`,
     canonicalPath: '/templates',
   });
 
@@ -120,7 +120,7 @@ export default function TemplatesPage() {
           as="h1"
           eyebrow={`${TOTAL_TEMPLATES_COUNT}+ Ready Templates`}
           title="Standard &amp; 3D Interactive Website Templates"
-          description="Explore view-only demos across Hotels, Schools, Colleges, Portfolios, Businesses, Restaurants, Hospitals, Gyms &amp; E-commerce — every template has a short shareable link like /hotel-01 or /school-01."
+          description="Explore view-only demos across Hotels, Schools, Colleges, Portfolios, Businesses, Restaurants, Hospitals, Gyms, Coaching, Photography, Automobile &amp; Law — every template opens with a short link like /hotel-01 or /school-01."
         />
 
         {/* Search + 3D / Standard Switcher */}
@@ -135,7 +135,7 @@ export default function TemplatesPage() {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search 108 templates (e.g. hotel-01, college, 3d, restaurant, school, gym)..."
+              placeholder={`Search ${TOTAL_TEMPLATES_COUNT} templates (e.g. hotel-01, college-02, 3d, school, coaching, law)...`}
               aria-label="Search templates"
               className="min-h-[44px] w-full rounded-btn border border-blue-200 bg-slate-50 pl-10 pr-4 text-sm text-slate-900 focus:border-blue-600 focus:bg-white focus:outline-none"
             />
