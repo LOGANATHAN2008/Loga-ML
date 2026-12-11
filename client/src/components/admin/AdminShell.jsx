@@ -33,7 +33,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useSettings } from '../../context/SettingsContext';
@@ -41,6 +41,7 @@ import { usePageMeta } from '../../hooks/usePageMeta';
 import { isMaintenanceActive } from '../../utils/maintenance';
 import BrandLogo, { BrandMark } from '../ui/BrandLogo';
 import NotificationBell from '../ui/NotificationBell';
+import SwipeablePager from '../ui/SwipeablePager';
 import UserAvatar from '../ui/UserAvatar';
 
 export const ADMIN_NAV_GROUPS = [
@@ -153,13 +154,31 @@ export default function AdminShell({
       'settings_site',
       'settings_theme',
     ];
-    const flat = visibleGroups.flatMap((g) => g.items);
+    const flat = visibleGroups.flatMap((g) => g.items.map((it) => ({ ...it, group: g.group })));
     const ordered = preferredIds
       .map((id) => flat.find((item) => item.id === id))
       .filter(Boolean);
     const rest = flat.filter((item) => !preferredIds.includes(item.id));
     return [...ordered, ...rest];
   }, [visibleGroups]);
+
+  const currentQuickIndex = useMemo(() => {
+    const idx = quickNavItems.findIndex((item) => item.id === activeTab);
+    return idx >= 0 ? idx : 0;
+  }, [quickNavItems, activeTab]);
+
+  const quickTabRefs = useRef({});
+  const dockGridRef = useRef(null);
+  const dockPillRef = useRef(null);
+  const dockDragRef = useRef({ active: false, dragging: false, startX: 0, pointerId: null, slot: 0 });
+  const [dockDragSlot, setDockDragSlot] = useState(null);
+
+  useEffect(() => {
+    const el = quickTabRefs.current[activeTab];
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+  }, [activeTab]);
 
   const currentMeta = useMemo(() => {
     for (const grp of ADMIN_NAV_GROUPS) {
@@ -290,6 +309,71 @@ export default function AdminShell({
   const dockBaseIds = ['analytics', 'bookings', 'communication', 'payments'];
   const dockTabIdx = dockBaseIds.indexOf(activeTab);
   const dockActiveIndex = mobileOpen || dockTabIdx === -1 ? 4 : dockTabIdx;
+
+  useEffect(() => {
+    const onMove = (e) => {
+      const st = dockDragRef.current;
+      if (!st.active || e.pointerId !== st.pointerId) return;
+      const grid = dockGridRef.current;
+      const pill = dockPillRef.current;
+      if (!grid || !pill) return;
+
+      const dx = Math.abs(e.clientX - st.startX);
+      if (!st.dragging && dx > 6) {
+        st.dragging = true;
+      }
+      if (!st.dragging) return;
+      e.preventDefault();
+
+      const rect = grid.getBoundingClientRect();
+      const rel = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const floatSlot = Math.max(0, Math.min(4, rel * 5 - 0.5));
+      const snapped = Math.round(floatSlot);
+      st.slot = snapped;
+      setDockDragSlot(snapped);
+
+      pill.style.transition = 'none';
+      pill.style.transform = `translateX(${floatSlot * 100}%) scale(1.06)`;
+    };
+
+    const onUp = (e) => {
+      const st = dockDragRef.current;
+      if (!st.active || (e && e.pointerId !== st.pointerId)) return;
+      const wasDragging = st.dragging;
+      const chosenSlot = st.slot;
+
+      st.active = false;
+      st.dragging = false;
+      st.pointerId = null;
+      setDockDragSlot(null);
+
+      if (dockPillRef.current) {
+        dockPillRef.current.style.transition = 'transform 320ms cubic-bezier(0.22,1,0.36,1)';
+        dockPillRef.current.style.transform = `translateX(${dockActiveIndex * 100}%)`;
+      }
+
+      if (wasDragging) {
+        if (chosenSlot === 4) {
+          setMobileOpen(true);
+        } else {
+          const targetId = dockBaseIds[chosenSlot];
+          if (targetId) {
+            setMobileOpen(false);
+            onSelectTab(targetId);
+          }
+        }
+      }
+    };
+
+    window.addEventListener('pointermove', onMove, { passive: false });
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+  }, [dockActiveIndex, onSelectTab]);
 
   const renderSidebarLinks = (isMobile = false) => (
     <div className="flex-1 overflow-y-auto space-y-5 p-3">
@@ -600,6 +684,9 @@ export default function AdminShell({
               return (
                 <button
                   key={item.id}
+                  ref={(el) => {
+                    quickTabRefs.current[item.id] = el;
+                  }}
                   type="button"
                   onClick={() => onSelectTab(item.id)}
                   className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition-all active:scale-95 ${
@@ -626,14 +713,33 @@ export default function AdminShell({
         </header>
 
         <main className="flex-1 min-w-0 w-full px-3.5 py-3.5 pb-28 sm:p-6 lg:p-8 md:pb-8 max-w-7xl mx-auto">
-          {children}
+          <SwipeablePager
+            items={quickNavItems}
+            currentIndex={currentQuickIndex}
+            onSelectIndex={(idx) => {
+              const nextItem = quickNavItems[idx];
+              if (nextItem) onSelectTab(nextItem.id);
+            }}
+            onDragProgress={(progress) => {
+              if (dockPillRef.current && !dockDragRef.current.dragging) {
+                dockPillRef.current.style.transition =
+                  progress === 0 ? 'transform 320ms cubic-bezier(0.22,1,0.36,1)' : 'none';
+                dockPillRef.current.style.transform = `translateX(${
+                  (dockActiveIndex + progress * 0.42) * 100
+                }%)`;
+              }
+            }}
+            disabled={mobileOpen || searchOpen || shortcutsOpen}
+          >
+            {children}
+          </SwipeablePager>
         </main>
       </div>
 
-      {/* Floating Apple iOS-Style Liquid Transparent Glass Bottom Dock */}
+      {/* Floating Apple iOS-Style Liquid Transparent Glass Bottom Dock (Draggable Pill) */}
       <nav
         aria-label="Mobile quick navigation"
-        className="fixed inset-x-3 bottom-[max(0.65rem,env(safe-area-inset-bottom))] z-40 rounded-[28px] ios-liquid-dock p-1.5 md:hidden"
+        className="fixed inset-x-3 bottom-[max(0.65rem,env(safe-area-inset-bottom))] z-40 rounded-[28px] ios-liquid-dock p-1.5 md:hidden select-none touch-none"
       >
         {/* Specular top rim glint (White + Gold) */}
         <div
@@ -641,9 +747,23 @@ export default function AdminShell({
           className="pointer-events-none absolute inset-x-7 top-0 h-px bg-gradient-to-r from-transparent via-amber-200 to-transparent opacity-95"
         />
 
-        <div className="relative grid grid-cols-5 items-center">
-          {/* Sliding liquid glass capsule indicator */}
+        <div
+          ref={dockGridRef}
+          onPointerDown={(e) => {
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            dockDragRef.current = {
+              active: true,
+              dragging: false,
+              startX: e.clientX,
+              pointerId: e.pointerId,
+              slot: dockActiveIndex,
+            };
+          }}
+          className="relative grid grid-cols-5 items-center"
+        >
+          {/* Sliding / Draggable liquid glass capsule indicator */}
           <div
+            ref={dockPillRef}
             aria-hidden="true"
             className="pointer-events-none absolute inset-y-0 left-0 p-0.5 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
             style={{
@@ -664,9 +784,10 @@ export default function AdminShell({
             },
             { id: 'communication', label: 'Inbox', icon: MessageCircle },
             { id: 'payments', label: 'Payments', icon: Wallet },
-          ].map((dock) => {
+          ].map((dock, idx) => {
             const Icon = dock.icon;
-            const active = activeTab === dock.id && !mobileOpen;
+            const active =
+              dockDragSlot !== null ? dockDragSlot === idx : activeTab === dock.id && !mobileOpen;
             return (
               <button
                 key={dock.id}
@@ -698,12 +819,17 @@ export default function AdminShell({
             type="button"
             onClick={() => setMobileOpen(true)}
             className={`relative z-10 flex flex-col items-center justify-center gap-0.5 rounded-[22px] py-2 text-[10px] transition-all duration-200 active:scale-95 ${
-              dockActiveIndex === 4
+              (dockDragSlot !== null ? dockDragSlot === 4 : dockActiveIndex === 4)
                 ? 'text-blue-600 font-bold'
                 : 'text-slate-700/90 font-semibold hover:text-slate-900'
             }`}
           >
-            <LayoutGrid size={18} strokeWidth={dockActiveIndex === 4 ? 2.4 : 1.9} />
+            <LayoutGrid
+              size={18}
+              strokeWidth={
+                (dockDragSlot !== null ? dockDragSlot === 4 : dockActiveIndex === 4) ? 2.4 : 1.9
+              }
+            />
             <span className="leading-tight tracking-[-0.01em]">More</span>
           </button>
         </div>

@@ -10,7 +10,7 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { SITE } from '../../config/site';
 import { useAuth } from '../../context/AuthContext';
@@ -20,6 +20,7 @@ import { isMaintenanceActive } from '../../utils/maintenance';
 import BrandLogo, { BrandMark } from '../ui/BrandLogo';
 import MaintenanceScreen from './MaintenanceScreen';
 import NotificationBell from '../ui/NotificationBell';
+import SwipeablePager from '../ui/SwipeablePager';
 import UserAvatar from '../ui/UserAvatar';
 
 const CUSTOMER_NAV = [
@@ -56,6 +57,77 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
 
   const displayName =
     profile?.name || firebaseUser?.displayName || firebaseUser?.email?.split('@')[0] || 'Account';
+
+  const currentNavIndex = Math.max(
+    0,
+    items.findIndex((it) => (it.end ? pathname === it.to : pathname.startsWith(it.to)))
+  );
+  const dockItems = items.slice(0, 5);
+  const dockCount = Math.max(1, dockItems.length);
+  const dockActiveIdx = Math.max(
+    0,
+    dockItems.findIndex((it) => (it.end ? pathname === it.to : pathname.startsWith(it.to)))
+  );
+  const dashDockGridRef = useRef(null);
+  const dashDockPillRef = useRef(null);
+  const dashDockDragRef = useRef({ active: false, dragging: false, startX: 0, pointerId: null, slot: 0 });
+  const [dashDockDragSlot, setDashDockDragSlot] = useState(null);
+
+  useEffect(() => {
+    const onMove = (e) => {
+      const st = dashDockDragRef.current;
+      if (!st.active || e.pointerId !== st.pointerId) return;
+      const grid = dashDockGridRef.current;
+      const pill = dashDockPillRef.current;
+      if (!grid || !pill || dockCount < 2) return;
+
+      if (!st.dragging && Math.abs(e.clientX - st.startX) > 6) {
+        st.dragging = true;
+      }
+      if (!st.dragging) return;
+      e.preventDefault();
+
+      const rect = grid.getBoundingClientRect();
+      const rel = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const floatSlot = Math.max(0, Math.min(dockCount - 1, rel * dockCount - 0.5));
+      const snapped = Math.round(floatSlot);
+      st.slot = snapped;
+      setDashDockDragSlot(snapped);
+
+      pill.style.transition = 'none';
+      pill.style.transform = `translateX(${floatSlot * 100}%) scale(1.06)`;
+    };
+
+    const onUp = (e) => {
+      const st = dashDockDragRef.current;
+      if (!st.active || (e && e.pointerId !== st.pointerId)) return;
+      const wasDragging = st.dragging;
+      const chosenSlot = st.slot;
+
+      st.active = false;
+      st.dragging = false;
+      st.pointerId = null;
+      setDashDockDragSlot(null);
+
+      if (dashDockPillRef.current) {
+        dashDockPillRef.current.style.transition = 'transform 320ms cubic-bezier(0.22,1,0.36,1)';
+        dashDockPillRef.current.style.transform = `translateX(${dockActiveIdx * 100}%)`;
+      }
+
+      if (wasDragging && dockItems[chosenSlot]) {
+        navigate(dockItems[chosenSlot].to);
+      }
+    };
+
+    window.addEventListener('pointermove', onMove, { passive: false });
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+  }, [dockActiveIdx, dockCount, dockItems, navigate]);
 
   const handleLogout = async () => {
     await logout();
@@ -171,7 +243,28 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
           </div>
         </header>
 
-        <main className="flex-1 min-w-0 p-3.5 pb-28 sm:p-6 lg:p-8 md:pb-8 max-w-6xl w-full mx-auto">{children}</main>
+        <main className="flex-1 min-w-0 p-3.5 pb-28 sm:p-6 lg:p-8 md:pb-8 max-w-6xl w-full mx-auto">
+          <SwipeablePager
+            items={items}
+            currentIndex={currentNavIndex}
+            onSelectIndex={(idx) => {
+              const target = items[idx];
+              if (target?.to) navigate(target.to);
+            }}
+            onDragProgress={(progress) => {
+              if (dashDockPillRef.current && !dashDockDragRef.current.dragging) {
+                dashDockPillRef.current.style.transition =
+                  progress === 0 ? 'transform 320ms cubic-bezier(0.22,1,0.36,1)' : 'none';
+                dashDockPillRef.current.style.transform = `translateX(${
+                  (dockActiveIdx + progress * 0.42) * 100
+                }%)`;
+              }
+            }}
+            disabled={mobileOpen}
+          >
+            {children}
+          </SwipeablePager>
+        </main>
       </div>
 
       {/* Mobile Drawer */}
@@ -220,29 +313,56 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
         </div>
       )}
 
-      {/* Floating Apple iOS-Style Liquid Transparent Glass Bottom Tab Bar */}
+      {/* Floating Apple iOS-Style Liquid Transparent Glass Bottom Tab Bar (Draggable Pill) */}
       <nav
-        className="fixed inset-x-3 bottom-[max(0.65rem,env(safe-area-inset-bottom))] z-30 rounded-[28px] ios-liquid-dock p-1.5 md:hidden"
+        className="fixed inset-x-3 bottom-[max(0.65rem,env(safe-area-inset-bottom))] z-30 rounded-[28px] ios-liquid-dock p-1.5 md:hidden select-none touch-none"
         aria-label="Mobile dashboard bar"
       >
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-7 top-0 h-px bg-gradient-to-r from-transparent via-white to-transparent opacity-95"
         />
-        <div className="flex items-center">
-          {items.slice(0, 5).map((item) => {
+        <div
+          ref={dashDockGridRef}
+          onPointerDown={(e) => {
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            dashDockDragRef.current = {
+              active: true,
+              dragging: false,
+              startX: e.clientX,
+              pointerId: e.pointerId,
+              slot: dockActiveIdx,
+            };
+          }}
+          className="relative flex items-center"
+        >
+          <div
+            ref={dashDockPillRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-0 p-0.5 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            style={{
+              width: `${100 / dockCount}%`,
+              transform: `translateX(${dockActiveIdx * 100}%)`,
+            }}
+          >
+            <div className="h-full w-full rounded-[22px] ios-liquid-pill" />
+          </div>
+
+          {dockItems.map((item, idx) => {
             const Icon = item.icon;
             return (
               <NavLink
                 key={item.to}
                 to={item.to}
                 end={item.end}
-                className={({ isActive }) =>
-                  `flex flex-1 flex-col items-center justify-center gap-0.5 rounded-[22px] py-2 text-[10px] transition-all duration-200 active:scale-95 ${isActive
-                    ? 'ios-liquid-pill text-blue-600 font-bold'
-                    : 'text-slate-700/90 font-semibold'
-                  }`
-                }
+                className={({ isActive }) => {
+                  const active = dashDockDragSlot !== null ? dashDockDragSlot === idx : isActive;
+                  return `relative z-10 flex flex-1 flex-col items-center justify-center gap-0.5 rounded-[22px] py-2 text-[10px] transition-all duration-200 active:scale-95 ${
+                    active
+                      ? 'text-blue-600 font-bold'
+                      : 'text-slate-700/90 font-semibold'
+                  }`;
+                }}
               >
                 <Icon size={18} />
                 <span className="truncate max-w-[60px] leading-tight tracking-[-0.01em]">
