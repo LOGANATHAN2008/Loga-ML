@@ -455,10 +455,12 @@ export default function HomePage() {
                   muted
                   loop
                   playsInline
-                  controls
-                  preload="metadata"
+                  disablePictureInPicture
+                  controlsList="nodownload nofullscreen noremoteplayback"
+                  preload="auto"
+                  onContextMenu={(e) => e.preventDefault()}
                   aria-label="Loganathanm.in Web Developer showcase video"
-                  className="h-full w-full object-cover"
+                  className="pointer-events-none h-full w-full select-none object-cover"
                 >
                   Your browser does not support embedded video playback.
                 </video>
