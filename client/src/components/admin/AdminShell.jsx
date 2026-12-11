@@ -29,6 +29,7 @@ import {
   Sparkles,
   Users,
   Wallet,
+  Wrench,
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -36,6 +37,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useSettings } from '../../context/SettingsContext';
 import { usePageMeta } from '../../hooks/usePageMeta';
+import { isMaintenanceActive } from '../../utils/maintenance';
 import BrandLogo, { BrandMark } from '../ui/BrandLogo';
 import NotificationBell from '../ui/NotificationBell';
 import UserAvatar from '../ui/UserAvatar';
@@ -84,6 +86,7 @@ export const ADMIN_NAV_GROUPS = [
       { id: 'settings_theme', label: 'Theme & Colors', icon: Palette, roles: ['owner', 'manager'] },
       { id: 'settings_navigation', label: 'Navbar & Footer', icon: Navigation, roles: ['owner', 'manager'] },
       { id: 'notifications', label: 'Notifications & Alerts', icon: Bell, roles: ['owner', 'manager', 'support'] },
+      { id: 'settings_maintenance', label: 'Maintenance & Features', icon: Wrench, roles: ['owner', 'manager'] },
       { id: 'settings_integrations', label: 'Integrations', icon: KeyRound, roles: ['owner'] },
     ],
   },
@@ -110,6 +113,8 @@ export default function AdminShell({
 }) {
   const { firebaseUser, profile, adminRole, logout } = useAuth();
   const site = useSettings('site');
+  const features = useSettings('features');
+  const maintenanceOn = isMaintenanceActive(features?.maintenanceMode);
   const navigate = useNavigate();
 
   const [collapsed, setCollapsed] = useState(false);
@@ -313,6 +318,12 @@ export default function AdminShell({
                       }`}
                     >
                       {unreadInquiriesCount > 0 ? `+${unreadInquiriesCount}` : inquiriesCount}
+                    </span>
+                  )}
+
+                  {(!collapsed || isMobile) && item.id === 'settings_maintenance' && maintenanceOn && (
+                    <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white animate-pulse">
+                      ON
                     </span>
                   )}
                 </button>

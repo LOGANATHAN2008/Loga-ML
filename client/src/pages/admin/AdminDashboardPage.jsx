@@ -44,6 +44,7 @@ import AdminFestivalPanel from '../../components/admin/panels/AdminFestivalPanel
 import AdminInquiriesPanel from '../../components/admin/panels/AdminInquiriesPanel';
 import AdminIntegrationsPanel from '../../components/admin/panels/AdminIntegrationsPanel';
 import AdminInvoicesPanel from '../../components/admin/panels/AdminInvoicesPanel';
+import AdminMaintenancePanel from '../../components/admin/panels/AdminMaintenancePanel';
 import AdminNavigationSettingsPanel from '../../components/admin/panels/AdminNavigationSettingsPanel';
 import AdminNotificationsPanel from '../../components/admin/panels/AdminNotificationsPanel';
 import AdminOffersPanel from '../../components/admin/panels/AdminOffersPanel';
@@ -101,6 +102,7 @@ const TABS = [
   { id: 'settings_theme', label: 'Theme & Colors' },
   { id: 'settings_navigation', label: 'Navbar & Footer' },
   { id: 'notifications', label: 'Notifications & Alerts' },
+  { id: 'settings_maintenance', label: 'Maintenance & Features' },
   { id: 'settings_integrations', label: 'Integrations' },
 ];
 
@@ -1608,6 +1610,9 @@ export default function AdminDashboardPage() {
           {activeTab === 'notifications' && (
             <AdminNotificationsPanel canManage={canManage} />
           )}
+
+          {/* 13. UNDER MAINTENANCE & GLOBAL FEATURE SWITCHES TAB */}
+          {activeTab === 'settings_maintenance' && canManage && <AdminMaintenancePanel />}
 
           {/* 11. INTEGRATIONS TAB */}
           {activeTab === 'settings_integrations' && isOwner && <AdminIntegrationsPanel />}

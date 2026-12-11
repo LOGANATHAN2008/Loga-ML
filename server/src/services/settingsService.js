@@ -14,7 +14,7 @@ import { recordAuditLog } from './auditService.js';
 
 let publicSettingsCache = null;
 let publicSettingsCachedAt = 0;
-const PUBLIC_SETTINGS_TTL_MS = 15 * 1000;
+const PUBLIC_SETTINGS_TTL_MS = 3 * 1000;
 
 export function clearPublicSettingsCache() {
   publicSettingsCache = null;

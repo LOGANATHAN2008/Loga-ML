@@ -14,8 +14,11 @@ import { useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { SITE } from '../../config/site';
 import { useAuth } from '../../context/AuthContext';
+import { useSettings } from '../../context/SettingsContext';
 import { usePageMeta } from '../../hooks/usePageMeta';
+import { isMaintenanceActive } from '../../utils/maintenance';
 import BrandLogo, { BrandMark } from '../ui/BrandLogo';
+import MaintenanceScreen from './MaintenanceScreen';
 import NotificationBell from '../ui/NotificationBell';
 import UserAvatar from '../ui/UserAvatar';
 
@@ -34,6 +37,8 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
   const [mobileOpen, setMobileOpen] = useState(false);
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const features = useSettings('features');
+  const site = useSettings('site');
 
   usePageMeta({
     title,
@@ -56,6 +61,14 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
     await logout();
     navigate('/');
   };
+
+  const maintenance = features?.maintenanceMode;
+  const allowAdminBypass =
+    pathname.startsWith('/admin') ||
+    (role === 'admin' && maintenance?.allowAdmins !== false);
+  if (isMaintenanceActive(maintenance) && !allowAdminBypass) {
+    return <MaintenanceScreen maintenance={maintenance} site={site} />;
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex">

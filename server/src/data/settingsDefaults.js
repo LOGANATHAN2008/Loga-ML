@@ -429,8 +429,13 @@ export const SETTINGS_DEFAULTS = {
     announcementBar: true,
     maintenanceMode: {
       enabled: false,
+      title: 'We Are Upgrading Our Website',
       message: 'We are performing scheduled maintenance and will be back online shortly.',
+      eta: '',
+      startsAt: '',
+      endsAt: '',
       allowAdmins: true,
+      showContact: true,
     },
   },
 

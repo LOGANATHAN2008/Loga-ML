@@ -2,10 +2,12 @@ import { Wrench } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { SETTINGS_PREVIEW_KEY, useSettings, useSettingsMeta } from '../../context/SettingsContext';
+import { isMaintenanceActive } from '../../utils/maintenance';
 import FestivalOverlay from '../festival/FestivalOverlay';
 import FestivalWelcomePopup from '../festival/FestivalWelcomePopup';
 import FloatingActions from './FloatingActions';
 import Footer from './Footer';
+import MaintenanceScreen from './MaintenanceScreen';
 import Navbar from './Navbar';
 import TopAnnouncementBar from './TopAnnouncementBar';
 
@@ -18,10 +20,16 @@ export default function PublicLayout({ children, hideMobileChrome = false }) {
   const navigate = useNavigate();
 
   const maintenance = features?.maintenanceMode;
+  const maintenanceActive = isMaintenanceActive(maintenance);
+  const isAdminBypass =
+    maintenanceActive &&
+    role === 'admin' &&
+    maintenance?.allowAdmins !== false &&
+    !pathname.startsWith('/login');
   const allowBypass =
     pathname.startsWith('/login') ||
     (maintenance?.allowAdmins !== false && role === 'admin');
-  const showMaintenance = Boolean(maintenance?.enabled && !allowBypass);
+  const showMaintenance = Boolean(maintenanceActive && !allowBypass);
 
   const exitPreview = () => {
     try {
@@ -34,27 +42,7 @@ export default function PublicLayout({ children, hideMobileChrome = false }) {
   };
 
   if (showMaintenance) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 text-center">
-        <div className="max-w-md rounded-card border border-blue-200 bg-white p-8 shadow-card">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
-            <Wrench size={26} />
-          </div>
-          <h1 className="font-heading text-2xl font-bold text-slate-900">
-            {site?.brand || 'Loga ML'} Under Maintenance
-          </h1>
-          <p className="mt-3 text-sm leading-relaxed text-slate-600">
-            {maintenance.message ||
-              'We are performing scheduled maintenance and will be back shortly.'}
-          </p>
-          <div className="mt-6">
-            <Link to="/login" className="text-xs font-semibold text-blue-600 hover:underline">
-              Admin Sign In
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
+    return <MaintenanceScreen maintenance={maintenance} site={site} />;
   }
 
   return (
@@ -65,6 +53,21 @@ export default function PublicLayout({ children, hideMobileChrome = false }) {
       >
         Skip to content
       </a>
+
+      {isAdminBypass && (
+        <div className="no-print relative z-40 flex flex-wrap items-center justify-center gap-3 border-b border-amber-300 bg-amber-100 px-4 py-1.5 text-xs font-semibold text-amber-950">
+          <span className="inline-flex items-center gap-1.5">
+            <Wrench size={13} className="text-amber-700" />
+            <span>Maintenance Mode is currently ACTIVE for visitors</span>
+          </span>
+          <Link
+            to="/admin?tab=settings_maintenance"
+            className="rounded-md bg-amber-900 px-2.5 py-0.5 text-[11px] font-bold text-white hover:bg-amber-950"
+          >
+            Manage Maintenance
+          </Link>
+        </div>
+      )}
 
       {isPreviewMode && (
         <div className="no-print relative z-40 flex items-center justify-center gap-4 bg-amber-500 px-4 py-1.5 text-xs font-semibold text-slate-950">
