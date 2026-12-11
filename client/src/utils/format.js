@@ -44,20 +44,30 @@ export function formatIST(utcInput, options = {}) {
   }
 }
 
-export function buildBookingShareText(booking) {
+export function buildBookingShareText(booking, site = null) {
   if (!booking) return '';
-  const id = booking.id || booking.bookingId || '';
-  const slotLabel = formatIST(booking.slotStart);
-  return [
-    '*Loga ML — Consultation Details*',
-    `Name: ${booking.name || '-'}`,
-    `Book ID: ${id}`,
-    `Date & Time (IST): ${slotLabel || '-'}`,
-    `Project Type: ${booking.websiteType || '-'}`,
-    `Email: ${booking.email || '-'}`,
-    `Phone: ${booking.phone || '-'}`,
-    `Google Meet Link: ${booking.meetLink || 'Will be shared shortly'}`,
-  ].join('\n');
+  const id = String(booking.id || booking.bookingId || '').trim();
+  const name = String(booking.name || 'Client').trim() || 'Client';
+  const brand = String(site?.brand || 'Loga ML').trim() || 'Loga ML';
+  const domain = String(site?.siteUrl || 'https://book.loganathanm.in')
+    .replace(/^https?:\/\//i, '')
+    .replace(/\/+$/, '');
+  const adminEmail = String(site?.contact?.email || 'support@loganathanm.in').trim();
+  const slotLabel = formatIST(booking.slotStart) || '-';
+  const lines = [
+    `Hi *${name}*,`,
+    `Confirming your *${brand}* consultation`,
+    `*Booking ID:* (${id})`,
+    `*Date & Time:* ${slotLabel}.`,
+    booking.websiteType ? `*Project Type:* ${String(booking.websiteType).trim()}` : '',
+    booking.email ? `*Email:* ${String(booking.email).trim()}` : '',
+    booking.phone ? `*Phone:* ${String(booking.phone).trim()}` : '',
+    `*Join Google Meet:* ${booking.meetLink || 'Will be shared shortly'}`,
+    `> _*Thank you, visit again*_`,
+    domain,
+    adminEmail,
+  ];
+  return lines.filter(Boolean).join('\n');
 }
 
 export function buildWhatsAppSendUrl(phone, text) {
