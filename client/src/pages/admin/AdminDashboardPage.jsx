@@ -24,40 +24,10 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Component, Suspense, lazy, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useSearchParams } from 'react-router-dom';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Line,
-  LineChart,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import AdminShell, { canAccessAdminSection } from '../../components/admin/AdminShell';
-import AdminAdGeneratorPanel from '../../components/admin/panels/AdminAdGeneratorPanel';
-import AdminAnnouncementPanel from '../../components/admin/panels/AdminAnnouncementPanel';
-import AdminAuditLogPanel from '../../components/admin/panels/AdminAuditLogPanel';
-import AdminCommunicationPanel from '../../components/admin/panels/AdminCommunicationPanel';
-import AdminFestivalPanel from '../../components/admin/panels/AdminFestivalPanel';
-import AdminInquiriesPanel from '../../components/admin/panels/AdminInquiriesPanel';
-import AdminIntegrationsPanel from '../../components/admin/panels/AdminIntegrationsPanel';
-import AdminInvoicesPanel from '../../components/admin/panels/AdminInvoicesPanel';
-import AdminMaintenancePanel from '../../components/admin/panels/AdminMaintenancePanel';
-import AdminNavigationSettingsPanel from '../../components/admin/panels/AdminNavigationSettingsPanel';
-import AdminNotificationsPanel from '../../components/admin/panels/AdminNotificationsPanel';
-import AdminOffersPanel from '../../components/admin/panels/AdminOffersPanel';
-import AdminPackagesPanel from '../../components/admin/panels/AdminPackagesPanel';
-import AdminPaymentsPanel from '../../components/admin/panels/AdminPaymentsPanel';
-import AdminSiteSettingsPanel from '../../components/admin/panels/AdminSiteSettingsPanel';
-import AdminThemeSettingsPanel from '../../components/admin/panels/AdminThemeSettingsPanel';
 import StatusBadge from '../../components/admin/ui/StatusBadge';
 import { db } from '../../config/firebase';
 import { useAuth } from '../../context/AuthContext';
@@ -87,6 +57,60 @@ import {
   formatIST,
 } from '../../utils/format';
 
+const AdminAnalyticsCharts = lazy(() => import('../../components/admin/AdminAnalyticsCharts'));
+const AdminAdGeneratorPanel = lazy(() => import('../../components/admin/panels/AdminAdGeneratorPanel'));
+const AdminAnnouncementPanel = lazy(() => import('../../components/admin/panels/AdminAnnouncementPanel'));
+const AdminAuditLogPanel = lazy(() => import('../../components/admin/panels/AdminAuditLogPanel'));
+const AdminCommunicationPanel = lazy(() => import('../../components/admin/panels/AdminCommunicationPanel'));
+const AdminFestivalPanel = lazy(() => import('../../components/admin/panels/AdminFestivalPanel'));
+const AdminInquiriesPanel = lazy(() => import('../../components/admin/panels/AdminInquiriesPanel'));
+const AdminIntegrationsPanel = lazy(() => import('../../components/admin/panels/AdminIntegrationsPanel'));
+const AdminInvoicesPanel = lazy(() => import('../../components/admin/panels/AdminInvoicesPanel'));
+const AdminMaintenancePanel = lazy(() => import('../../components/admin/panels/AdminMaintenancePanel'));
+const AdminNavigationSettingsPanel = lazy(() => import('../../components/admin/panels/AdminNavigationSettingsPanel'));
+const AdminNotificationsPanel = lazy(() => import('../../components/admin/panels/AdminNotificationsPanel'));
+const AdminOffersPanel = lazy(() => import('../../components/admin/panels/AdminOffersPanel'));
+const AdminPackagesPanel = lazy(() => import('../../components/admin/panels/AdminPackagesPanel'));
+const AdminPaymentsPanel = lazy(() => import('../../components/admin/panels/AdminPaymentsPanel'));
+const AdminSiteSettingsPanel = lazy(() => import('../../components/admin/panels/AdminSiteSettingsPanel'));
+const AdminThemeSettingsPanel = lazy(() => import('../../components/admin/panels/AdminThemeSettingsPanel'));
+
+class AdminPanelBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+
+  static getDerivedStateFromError(err) {
+    return { hasError: true, message: err?.message || 'Unable to load this section.' };
+  }
+
+  componentDidUpdate(prevProps) {
+    if (prevProps.resetKey !== this.props.resetKey && this.state.hasError) {
+      this.setState({ hasError: false, message: '' });
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="card-luxury p-6 text-center space-y-3">
+          <p className="font-heading text-sm font-bold text-slate-900">Section failed to load</p>
+          <p className="text-xs text-slate-600">{this.state.message}</p>
+          <button
+            type="button"
+            onClick={() => this.setState({ hasError: false, message: '' })}
+            className="btn-gold min-h-[38px] px-4 text-xs"
+          >
+            Retry
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 const TABS = [
   { id: 'analytics', label: 'Dashboard' },
   { id: 'projects', label: 'Projects' },
@@ -111,8 +135,6 @@ const TABS = [
   { id: 'settings_maintenance', label: 'Maintenance & Features' },
   { id: 'settings_integrations', label: 'Integrations' },
 ];
-
-const PIE_COLORS = ['#1D4ED8', '#2563EB', '#3B82F6', '#60A5FA', '#0EA5E9'];
 
 export default function AdminDashboardPage() {
   const { firebaseUser, role, adminRole, getToken } = useAuth();
@@ -862,78 +884,19 @@ export default function AdminDashboardPage() {
                 })}
               </div>
 
-              <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
-                <div className="card-luxury p-4 sm:p-5">
-                  <h2 className="font-heading text-sm font-bold text-slate-900 mb-3 sm:mb-4">
-                    Monthly Revenue (INR)
-                  </h2>
-                  <div className="h-52 sm:h-60">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <LineChart
-                        data={analytics.monthlySeries.map((m) => ({
-                          ...m,
-                          revenueInr: Math.round(m.revenuePaise / 100),
-                        }))}
-                      >
-                        <CartesianGrid stroke="rgba(37,99,235,0.12)" />
-                        <XAxis dataKey="month" stroke="#475569" fontSize={11} />
-                        <YAxis stroke="#475569" fontSize={11} />
-                        <Tooltip />
-                        <Line
-                          type="monotone"
-                          dataKey="revenueInr"
-                          stroke="#2563EB"
-                          strokeWidth={2.5}
-                        />
-                      </LineChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-
-                <div className="card-luxury p-5">
-                  <h2 className="font-heading text-sm font-bold text-slate-900 mb-4">
-                    Orders by Package
-                  </h2>
-                  <div className="h-60">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={analytics.packageSeries}>
-                        <CartesianGrid stroke="rgba(37,99,235,0.12)" />
-                        <XAxis dataKey="package" stroke="#475569" fontSize={11} />
-                        <YAxis stroke="#475569" fontSize={11} allowDecimals={false} />
-                        <Tooltip />
-                        <Bar dataKey="orders" fill="#2563EB" radius={[6, 6, 0, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-
-                <div className="card-luxury p-5">
-                  <h2 className="font-heading text-sm font-bold text-slate-900 mb-4">
-                    Project Stages
-                  </h2>
-                  <div className="h-60">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={analytics.stageDistribution}
-                          dataKey="count"
-                          nameKey="stage"
-                          innerRadius={45}
-                          outerRadius={75}
-                        >
-                          {analytics.stageDistribution.map((entry, idx) => (
-                            <Cell
-                              key={entry.stage}
-                              fill={PIE_COLORS[idx % PIE_COLORS.length]}
-                            />
-                          ))}
-                        </Pie>
-                        <Tooltip />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-              </div>
+              <AdminPanelBoundary resetKey="analytics">
+                <Suspense
+                  fallback={
+                    <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
+                      <div className="h-60 rounded-card border border-blue-200 bg-white animate-pulse" />
+                      <div className="h-60 rounded-card border border-blue-200 bg-white animate-pulse" />
+                      <div className="h-60 rounded-card border border-blue-200 bg-white animate-pulse" />
+                    </div>
+                  }
+                >
+                  <AdminAnalyticsCharts analytics={analytics} />
+                </Suspense>
+              </AdminPanelBoundary>
             </>
           )}
         </div>
@@ -1698,107 +1661,111 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-          {/* 7. AUDIT LOG TAB */}
-          {activeTab === 'audit_logs' && canManage && <AdminAuditLogPanel />}
+          <AdminPanelBoundary resetKey={activeTab}>
+            <Suspense fallback={<div className="h-64 rounded-card border border-blue-200 bg-white animate-pulse" />}>
+              {/* 7. AUDIT LOG TAB */}
+              {activeTab === 'audit_logs' && canManage && <AdminAuditLogPanel />}
 
-          {/* 6B. INVOICES GENERATOR & PDF SHARE TAB */}
-          {activeTab === 'invoices' && (
-            <AdminInvoicesPanel
-              bookings={bookings}
-              orders={orders}
-              users={users}
-              prefillClient={prefillInvoiceClient}
-              onClearPrefill={() => setPrefillInvoiceClient(null)}
-              canManage={canManage}
-            />
-          )}
+              {/* 6B. INVOICES GENERATOR & PDF SHARE TAB */}
+              {activeTab === 'invoices' && (
+                <AdminInvoicesPanel
+                  bookings={bookings}
+                  orders={orders}
+                  users={users}
+                  prefillClient={prefillInvoiceClient}
+                  onClearPrefill={() => setPrefillInvoiceClient(null)}
+                  canManage={canManage}
+                />
+              )}
 
-          {/* 4B. CONTACT INQUIRIES TAB (REAL-TIME) */}
-          {activeTab === 'inquiries' && (
-            <AdminInquiriesPanel
-              inquiries={inquiries}
-              newInquiryIds={newInquiryIds}
-              onClearNew={() => setNewInquiryIds(new Set())}
-              realtimeError={inquiriesError}
-              onInquiriesChange={setInquiries}
-              onCreateInvoice={(item) => {
-                setPrefillInvoiceClient({
-                  name: item.name || '',
-                  phone: item.phone || '',
-                  email: item.email || '',
-                });
-                selectTab('invoices');
-              }}
-              canManage={canManage}
-            />
-          )}
+              {/* 4B. CONTACT INQUIRIES TAB (REAL-TIME) */}
+              {activeTab === 'inquiries' && (
+                <AdminInquiriesPanel
+                  inquiries={inquiries}
+                  newInquiryIds={newInquiryIds}
+                  onClearNew={() => setNewInquiryIds(new Set())}
+                  realtimeError={inquiriesError}
+                  onInquiriesChange={setInquiries}
+                  onCreateInvoice={(item) => {
+                    setPrefillInvoiceClient({
+                      name: item.name || '',
+                      phone: item.phone || '',
+                      email: item.email || '',
+                    });
+                    selectTab('invoices');
+                  }}
+                  canManage={canManage}
+                />
+              )}
 
-          {/* 8. SITE & BRAND SETTINGS TAB */}
-          {activeTab === 'settings_site' && canManage && <AdminSiteSettingsPanel />}
+              {/* 8. SITE & BRAND SETTINGS TAB */}
+              {activeTab === 'settings_site' && canManage && <AdminSiteSettingsPanel />}
 
-          {/* 9. PACKAGE MANAGEMENT TAB */}
-          {activeTab === 'packages' && <AdminPackagesPanel canManage={canManage} />}
+              {/* 9. PACKAGE MANAGEMENT TAB */}
+              {activeTab === 'packages' && <AdminPackagesPanel canManage={canManage} />}
 
-          {/* 10. PRICING & OFFERS TAB */}
-          {activeTab === 'offers' && canManage && (
-            <AdminOffersPanel
-              canManage={canManage}
-              onOpenInvoices={() => selectTab('invoices')}
-            />
-          )}
+              {/* 10. PRICING & OFFERS TAB */}
+              {activeTab === 'offers' && canManage && (
+                <AdminOffersPanel
+                  canManage={canManage}
+                  onOpenInvoices={() => selectTab('invoices')}
+                />
+              )}
 
-          {/* 11. ANNOUNCEMENT BAR MANAGER TAB */}
-          {activeTab === 'settings_announcement' && canManage && <AdminAnnouncementPanel />}
+              {/* 11. ANNOUNCEMENT BAR MANAGER TAB */}
+              {activeTab === 'settings_announcement' && canManage && <AdminAnnouncementPanel />}
 
-          {/* 11B. FESTIVAL THEME AUTOMATION MANAGER TAB */}
-          {activeTab === 'festivals' && canManage && (
-            <AdminFestivalPanel canManage={canManage} />
-          )}
+              {/* 11B. FESTIVAL THEME AUTOMATION MANAGER TAB */}
+              {activeTab === 'festivals' && canManage && (
+                <AdminFestivalPanel canManage={canManage} />
+              )}
 
-          {/* 11C. ZERO-API ADVERTISEMENT GENERATOR TAB */}
-          {activeTab === 'ad_generator' && (
-            <AdminAdGeneratorPanel coupons={coupons} canManage={canManage} />
-          )}
+              {/* 11C. ZERO-API ADVERTISEMENT GENERATOR TAB */}
+              {activeTab === 'ad_generator' && (
+                <AdminAdGeneratorPanel coupons={coupons} canManage={canManage} />
+              )}
 
-          {/* 9. THEME & COLORS TAB */}
-          {activeTab === 'settings_theme' && canManage && <AdminThemeSettingsPanel />}
+              {/* 9. THEME & COLORS TAB */}
+              {activeTab === 'settings_theme' && canManage && <AdminThemeSettingsPanel />}
 
-          {/* 10. NAVBAR & FOOTER TAB */}
-          {activeTab === 'settings_navigation' && canManage && <AdminNavigationSettingsPanel />}
+              {/* 10. NAVBAR & FOOTER TAB */}
+              {activeTab === 'settings_navigation' && canManage && <AdminNavigationSettingsPanel />}
 
-          {/* 4C. CLIENT INBOX & VOICE CHAT HUB TAB */}
-          {activeTab === 'communication' && (
-            <AdminCommunicationPanel
-              bookings={bookings}
-              orders={orders}
-              inquiries={inquiries}
-              onOpenBookings={() => selectTab('bookings')}
-              onOpenReviews={() => selectTab('reviews')}
-              canManage={canManage}
-            />
-          )}
+              {/* 4C. CLIENT INBOX & VOICE CHAT HUB TAB */}
+              {activeTab === 'communication' && (
+                <AdminCommunicationPanel
+                  bookings={bookings}
+                  orders={orders}
+                  inquiries={inquiries}
+                  onOpenBookings={() => selectTab('bookings')}
+                  onOpenReviews={() => selectTab('reviews')}
+                  canManage={canManage}
+                />
+              )}
 
-          {/* 5B. PAYMENTS & RAZORPAY TRACKING TAB */}
-          {activeTab === 'payments' && (
-            <AdminPaymentsPanel
-              orders={orders}
-              projects={projects}
-              isOwner={isOwner}
-              canManage={canManage}
-              onRefresh={loadTabData}
-            />
-          )}
+              {/* 5B. PAYMENTS & RAZORPAY TRACKING TAB */}
+              {activeTab === 'payments' && (
+                <AdminPaymentsPanel
+                  orders={orders}
+                  projects={projects}
+                  isOwner={isOwner}
+                  canManage={canManage}
+                  onRefresh={loadTabData}
+                />
+              )}
 
-          {/* 12. SMART NOTIFICATIONS & ALERT SETTINGS TAB */}
-          {activeTab === 'notifications' && (
-            <AdminNotificationsPanel canManage={canManage} />
-          )}
+              {/* 12. SMART NOTIFICATIONS & ALERT SETTINGS TAB */}
+              {activeTab === 'notifications' && (
+                <AdminNotificationsPanel canManage={canManage} />
+              )}
 
-          {/* 13. UNDER MAINTENANCE & GLOBAL FEATURE SWITCHES TAB */}
-          {activeTab === 'settings_maintenance' && canManage && <AdminMaintenancePanel />}
+              {/* 13. UNDER MAINTENANCE & GLOBAL FEATURE SWITCHES TAB */}
+              {activeTab === 'settings_maintenance' && canManage && <AdminMaintenancePanel />}
 
-          {/* 11. INTEGRATIONS TAB */}
-          {activeTab === 'settings_integrations' && isOwner && <AdminIntegrationsPanel />}
+              {/* 11. INTEGRATIONS TAB */}
+              {activeTab === 'settings_integrations' && isOwner && <AdminIntegrationsPanel />}
+            </Suspense>
+          </AdminPanelBoundary>
         </>
       )}
 

@@ -15,32 +15,20 @@ export default class ErrorBoundary extends Component {
     };
   }
 
-  componentDidCatch(error) {
-    const msg = String(error?.message || error || '');
-    const isChunkError =
-      /Failed to fetch dynamically imported module|Importing a module script failed|Loading chunk/i.test(
-        msg
-      );
-    if (isChunkError && typeof window !== 'undefined') {
-      try {
-        const last = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY) || 0);
-        if (Date.now() - last > 10000) {
-          sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
-          window.location.reload();
-        }
-      } catch {
-        // ignore storage failure
-      }
-    }
-  }
-
-  handleHardReload = async () => {
+  async clearSwAndCaches() {
     try {
-      if ('serviceWorker' in navigator) {
+      if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
         const regs = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(regs.map((r) => r.update().catch(() => {})));
+        await Promise.all(
+          regs.map(async (r) => {
+            if (r.waiting) {
+              r.waiting.postMessage({ type: 'SKIP_WAITING' });
+            }
+            await r.unregister().catch(() => {});
+          })
+        );
       }
-      if ('caches' in window) {
+      if (typeof window !== 'undefined' && 'caches' in window) {
         const names = await caches.keys();
         await Promise.all(
           names
@@ -51,6 +39,31 @@ export default class ErrorBoundary extends Component {
     } catch {
       // ignore cleanup failures
     }
+  }
+
+  componentDidCatch(error) {
+    const msg = String(error?.message || error || '');
+    const isRecoverableBundleError =
+      /Failed to fetch dynamically imported module|Importing a module script failed|Loading chunk|Cannot access .+ before initialization/i.test(
+        msg
+      );
+    if (isRecoverableBundleError && typeof window !== 'undefined') {
+      try {
+        const last = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY) || 0);
+        if (Date.now() - last > 20000) {
+          sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
+          this.clearSwAndCaches().finally(() => {
+            window.location.reload();
+          });
+        }
+      } catch {
+        // ignore storage failure
+      }
+    }
+  }
+
+  handleHardReload = async () => {
+    await this.clearSwAndCaches();
     window.location.reload();
   };
 

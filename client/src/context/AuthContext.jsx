@@ -2,17 +2,19 @@ import {
   browserLocalPersistence,
   browserSessionPersistence,
   createUserWithEmailAndPassword,
+  getRedirectResult,
   onAuthStateChanged,
   sendEmailVerification,
   sendPasswordResetEmail,
   setPersistence,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   updatePassword,
   updateProfile,
 } from 'firebase/auth';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { doc, getDoc, onSnapshot } from 'firebase/firestore';
 import { createContext, useContext, useEffect, useState } from 'react';
 import { auth, db, googleProvider } from '../config/firebase';
 import { acceptLegalTermsApi, syncAuthUser } from '../services/api';
@@ -28,6 +30,7 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let unsubscribeProfile = null;
+    getRedirectResult(auth).catch(() => {});
 
     const unsubscribeAuth = onAuthStateChanged(auth, async (user) => {
       if (unsubscribeProfile) {
@@ -49,11 +52,15 @@ export function AuthProvider({ children }) {
       try {
         // Use cached local token claims immediately so reload/navigation never blocks on network
         const tokenResult = await user.getIdTokenResult();
+        const hasClaimRole = Boolean(tokenResult.claims.role);
         const initialRole = tokenResult.claims.role || 'customer';
-        setRole(initialRole);
-        setAdminRole(
-          initialRole === 'admin' ? tokenResult.claims.adminRole || 'owner' : null
-        );
+        if (hasClaimRole) {
+          setRole(initialRole);
+          setAdminRole(
+            initialRole === 'admin' ? tokenResult.claims.adminRole || 'owner' : null
+          );
+          setLoading(false);
+        }
 
         unsubscribeProfile = onSnapshot(
           doc(db, 'users', user.uid),
@@ -72,15 +79,19 @@ export function AuthProvider({ children }) {
               } else {
                 setAdminRole(null);
               }
+            } else if (!hasClaimRole) {
+              setRole('customer');
+              setAdminRole(null);
             }
             setLoading(false);
           },
           () => {
+            if (!hasClaimRole) {
+              setRole('customer');
+            }
             setLoading(false);
           }
         );
-
-        setLoading(false);
 
         // Sync user profile in background at most once per browser session per UID
         const syncSessionKey = `lml_auth_synced_${user.uid}`;
@@ -163,40 +174,74 @@ export function AuthProvider({ children }) {
     return cred.user;
   };
 
+  const resolveUserRoleAndSync = async (user, syncPayload = {}) => {
+    const token = await user.getIdToken();
+    const syncRes = await syncAuthUser(syncPayload, token).catch(() => null);
+    if (syncRes && typeof sessionStorage !== 'undefined') {
+      sessionStorage.setItem(`lml_auth_synced_${user.uid}`, '1');
+    }
+    await user.getIdToken(true).catch(() => {});
+    const tokenResult = await user.getIdTokenResult().catch(() => ({ claims: {} }));
+
+    let fsData = null;
+    if (!tokenResult.claims?.role && !syncRes?.data?.role) {
+      const snap = await getDoc(doc(db, 'users', user.uid)).catch(() => null);
+      if (snap?.exists()) {
+        fsData = snap.data();
+      }
+    }
+
+    const finalRole =
+      tokenResult.claims?.role || syncRes?.data?.role || fsData?.role || 'customer';
+    const finalAdminRole =
+      finalRole === 'admin'
+        ? tokenResult.claims?.adminRole || syncRes?.data?.adminRole || fsData?.adminRole || 'owner'
+        : null;
+
+    setRole(finalRole);
+    setAdminRole(finalAdminRole);
+    return { user, role: finalRole };
+  };
+
   const loginWithEmail = async (email, password, rememberMe = true) => {
-    await setPersistence(
-      auth,
-      rememberMe ? browserLocalPersistence : browserSessionPersistence
-    );
+    try {
+      await setPersistence(
+        auth,
+        rememberMe ? browserLocalPersistence : browserSessionPersistence
+      );
+    } catch {
+      // Ignore persistence errors in restricted WebViews / private mode
+    }
     const cred = await signInWithEmailAndPassword(auth, email, password);
-    const token = await cred.user.getIdToken();
-    await syncAuthUser({}, token);
-    await cred.user.getIdToken(true);
-    const tokenResult = await cred.user.getIdTokenResult();
-    setRole(tokenResult.claims.role || 'customer');
-    return { user: cred.user, role: tokenResult.claims.role || 'customer' };
+    return resolveUserRoleAndSync(cred.user, {});
   };
 
   const loginWithGoogle = async (legal = {}) => {
-    const cred = await signInWithPopup(auth, googleProvider);
-    const token = await cred.user.getIdToken();
     const termsVersion =
       typeof legal?.termsVersion === 'string' ? legal.termsVersion : '';
     const privacyVersion =
       typeof legal?.privacyVersion === 'string' ? legal.privacyVersion : '';
-    await syncAuthUser(
-      {
-        name: cred.user.displayName || '',
-        avatarUrl: cred.user.photoURL || '',
-        ...(termsVersion ? { termsVersion } : {}),
-        ...(privacyVersion ? { privacyVersion } : {}),
-      },
-      token
-    );
-    await cred.user.getIdToken(true);
-    const tokenResult = await cred.user.getIdTokenResult();
-    setRole(tokenResult.claims.role || 'customer');
-    return { user: cred.user, role: tokenResult.claims.role || 'customer' };
+
+    let cred;
+    try {
+      cred = await signInWithPopup(auth, googleProvider);
+    } catch (err) {
+      if (
+        err?.code === 'auth/popup-blocked' ||
+        err?.code === 'auth/operation-not-supported-in-this-environment'
+      ) {
+        await signInWithRedirect(auth, googleProvider);
+        return { user: null, role: 'customer', redirected: true };
+      }
+      throw err;
+    }
+
+    return resolveUserRoleAndSync(cred.user, {
+      name: cred.user.displayName || '',
+      avatarUrl: cred.user.photoURL || '',
+      ...(termsVersion ? { termsVersion } : {}),
+      ...(privacyVersion ? { privacyVersion } : {}),
+    });
   };
 
   const resetPassword = (email) => sendPasswordResetEmail(auth, email);

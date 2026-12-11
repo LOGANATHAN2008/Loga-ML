@@ -17,7 +17,7 @@ export default function LoginPage() {
     canonicalPath: '/login',
     robots: 'noindex,nofollow',
   });
-  const { loginWithEmail, loginWithGoogle, resetPassword } = useAuth();
+  const { firebaseUser, role: currentRole, loginWithEmail, loginWithGoogle, resetPassword } = useAuth();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const redirectParam = searchParams.get('redirect');
@@ -70,9 +70,10 @@ export default function LoginPage() {
   const handleGoogle = async () => {
     setSubmitting(true);
     try {
-      const { role } = await loginWithGoogle();
+      const res = await loginWithGoogle();
+      if (res?.redirected) return;
       toast.success('Signed in with Google!');
-      navigateAfterLogin(role);
+      navigateAfterLogin(res?.role);
     } catch (err) {
       toast.error(err.message || 'Google sign-in failed.');
     } finally {
@@ -154,6 +155,17 @@ export default function LoginPage() {
                 ? 'Enter your email to receive a password reset link.'
                 : 'Make it work, make it right, make it fast.'}
             </p>
+            {firebaseUser && !forgotMode && (
+              <div className="mb-4 flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-900">
+                <span className="truncate">Signed in as {firebaseUser.email}</span>
+                <Link
+                  to={getDashboardPathForRole(currentRole)}
+                  className="shrink-0 font-bold text-emerald-700 underline"
+                >
+                  Open Dashboard →
+                </Link>
+              </div>
+            )}
             {redirectParam === '/book' && !forgotMode && (
               <div className="mb-4 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs font-medium text-blue-800">
                 Sign in or create an account to save your consultation booking to your client account.
@@ -282,6 +294,18 @@ export default function LoginPage() {
             ? 'Enter your email address and we will send a password reset link.'
             : 'Welcome back! Select method to log in:'}
         </p>
+
+        {firebaseUser && !forgotMode && (
+          <div className="mt-4 flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-900">
+            <span className="truncate">Already signed in as {firebaseUser.email}</span>
+            <Link
+              to={getDashboardPathForRole(currentRole)}
+              className="shrink-0 font-bold text-emerald-700 hover:underline"
+            >
+              Open Dashboard →
+            </Link>
+          </div>
+        )}
 
         {redirectParam === '/book' && !forgotMode && (
           <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs font-medium text-blue-800">
