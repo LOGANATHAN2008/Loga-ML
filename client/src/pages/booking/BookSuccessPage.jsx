@@ -1,13 +1,12 @@
-import { CalendarPlus, CheckCircle2, Copy, Download, MailCheck, Video } from 'lucide-react';
+import { CalendarPlus, CheckCircle2, Copy, Download, MailCheck, Share2, Video } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { getWhatsAppUrl } from '../../config/site';
 import { useAuth } from '../../context/AuthContext';
 import { useDoc } from '../../hooks/useFirestore';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { fetchBooking } from '../../services/api';
-import { formatIST } from '../../utils/format';
+import { buildBookingShareText, buildWhatsAppSendUrl, formatIST } from '../../utils/format';
 
 export default function BookSuccessPage() {
   const { code } = useParams();
@@ -216,16 +215,18 @@ export default function BookSuccessPage() {
               </>
             )}
             <a
-              href={getWhatsAppUrl(
-                `Hi! I booked Loga ML consultation ${code}.${
-                  booking?.meetLink ? ` Meet Link: ${booking.meetLink}` : ''
-                }`
+              href={buildWhatsAppSendUrl(
+                '',
+                buildBookingShareText(
+                  booking || { id: code, name: '', email: '', phone: '', websiteType: '' }
+                )
               )}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn-gold-outline min-h-[44px]"
+              className="btn-gold-outline min-h-[44px] gap-2"
             >
-              Share via WhatsApp
+              <Share2 size={16} />
+              <span>Share via WhatsApp</span>
             </a>
             <Link
               to={firebaseUser ? '/dashboard/bookings' : '/'}

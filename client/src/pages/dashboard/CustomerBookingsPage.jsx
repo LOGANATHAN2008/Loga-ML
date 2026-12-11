@@ -1,5 +1,5 @@
 import { collection, limit, query, where } from 'firebase/firestore';
-import { Calendar, CalendarPlus, Copy, Video, XCircle } from 'lucide-react';
+import { Calendar, CalendarPlus, Copy, Share2, Video, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom';
@@ -8,7 +8,7 @@ import { db } from '../../config/firebase';
 import { useAuth } from '../../context/AuthContext';
 import { useCollection } from '../../hooks/useFirestore';
 import { cancelBooking } from '../../services/api';
-import { formatIST } from '../../utils/format';
+import { buildBookingShareText, buildWhatsAppSendUrl, formatIST } from '../../utils/format';
 
 export default function CustomerBookingsPage() {
   const { firebaseUser, getToken } = useAuth();
@@ -129,29 +129,40 @@ export default function CustomerBookingsPage() {
                   </a>
                 )}
                 {booking.status === 'confirmed' && booking.slotStart && (
-                  <a
-                    href={`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(
-                      `Loga ML Consultation (${booking.id})`
-                    )}&dates=${new Date(booking.slotStart)
-                      .toISOString()
-                      .replace(/[-:]/g, '')
-                      .replace(/\.\d{3}Z$/, 'Z')}/${new Date(
-                      booking.slotEnd || new Date(booking.slotStart).getTime() + 30 * 60 * 1000
-                    )
-                      .toISOString()
-                      .replace(/[-:]/g, '')
-                      .replace(/\.\d{3}Z$/, 'Z')}${
-                      booking.meetLink ? `&location=${encodeURIComponent(booking.meetLink)}` : ''
-                    }&details=${encodeURIComponent(
-                      `Booking ID: ${booking.id}${booking.meetLink ? `\nGoogle Meet: ${booking.meetLink}` : ''}`
-                    )}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-gold-outline min-h-[42px] px-4 text-xs gap-1.5"
-                  >
-                    <CalendarPlus size={15} />
-                    <span>Add to Calendar</span>
-                  </a>
+                  <>
+                    <a
+                      href={`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(
+                        `Loga ML Consultation (${booking.id})`
+                      )}&dates=${new Date(booking.slotStart)
+                        .toISOString()
+                        .replace(/[-:]/g, '')
+                        .replace(/\.\d{3}Z$/, 'Z')}/${new Date(
+                        booking.slotEnd || new Date(booking.slotStart).getTime() + 30 * 60 * 1000
+                      )
+                        .toISOString()
+                        .replace(/[-:]/g, '')
+                        .replace(/\.\d{3}Z$/, 'Z')}${
+                        booking.meetLink ? `&location=${encodeURIComponent(booking.meetLink)}` : ''
+                      }&details=${encodeURIComponent(
+                        `Booking ID: ${booking.id}${booking.meetLink ? `\nGoogle Meet: ${booking.meetLink}` : ''}`
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-gold-outline min-h-[42px] px-4 text-xs gap-1.5"
+                    >
+                      <CalendarPlus size={15} />
+                      <span>Add to Calendar</span>
+                    </a>
+                    <a
+                      href={buildWhatsAppSendUrl('', buildBookingShareText(booking))}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-gold-outline min-h-[42px] px-4 text-xs gap-1.5"
+                    >
+                      <Share2 size={15} />
+                      <span>Share WhatsApp</span>
+                    </a>
+                  </>
                 )}
                 {booking.status === 'confirmed' && (
                   <>

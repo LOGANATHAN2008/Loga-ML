@@ -43,3 +43,26 @@ export function formatIST(utcInput, options = {}) {
     return '';
   }
 }
+
+export function buildBookingShareText(booking) {
+  if (!booking) return '';
+  const id = booking.id || booking.bookingId || '';
+  const slotLabel = formatIST(booking.slotStart);
+  return [
+    '*Loga ML — Consultation Details*',
+    `Name: ${booking.name || '-'}`,
+    `Book ID: ${id}`,
+    `Date & Time (IST): ${slotLabel || '-'}`,
+    `Project Type: ${booking.websiteType || '-'}`,
+    `Email: ${booking.email || '-'}`,
+    `Phone: ${booking.phone || '-'}`,
+    `Google Meet Link: ${booking.meetLink || 'Will be shared shortly'}`,
+  ].join('\n');
+}
+
+export function buildWhatsAppSendUrl(phone, text) {
+  const digits = String(phone || '').replace(/\D/g, '');
+  const formatted = digits.length === 10 ? `91${digits}` : digits;
+  const encoded = encodeURIComponent(text || '');
+  return formatted ? `https://wa.me/${formatted}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+}

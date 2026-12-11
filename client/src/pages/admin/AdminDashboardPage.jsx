@@ -12,9 +12,11 @@ import {
   Phone,
   RefreshCw,
   Search,
+  Share2,
   Shield,
   Trash2,
   Video,
+  X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
@@ -71,7 +73,12 @@ import {
   updateUserRole,
   upsertAdminItem,
 } from '../../services/api';
-import { formatINR, formatIST } from '../../utils/format';
+import {
+  buildBookingShareText,
+  buildWhatsAppSendUrl,
+  formatINR,
+  formatIST,
+} from '../../utils/format';
 
 const TABS = [
   { id: 'analytics', label: 'Dashboard' },
@@ -495,6 +502,8 @@ export default function AdminDashboardPage() {
   };
 
   const [meetBusyId, setMeetBusyId] = useState('');
+  const [shareBooking, setShareBooking] = useState(null);
+  const [shareWaPhone, setShareWaPhone] = useState('');
 
   const handleBookingStatus = async (bookingId, status) => {
     try {
@@ -1116,12 +1125,8 @@ export default function AdminDashboardPage() {
           ) : (
             <div className="space-y-4">
               {filteredBookings.map((b) => {
-                const waPhone = (b.phone || '').replace(/\D/g, '');
-                const waHref = `https://wa.me/${waPhone.length === 10 ? `91${waPhone}` : waPhone}?text=${encodeURIComponent(
-                  `Hi ${b.name}, confirming your Loga ML consultation (${b.id}) on ${formatIST(b.slotStart)}.${
-                    b.meetLink ? ` Join Google Meet: ${b.meetLink}` : ''
-                  }`
-                )}`;
+                const fullShareText = buildBookingShareText(b);
+                const waHref = buildWhatsAppSendUrl(b.phone, fullShareText);
                 const isNewLive = newBookingIds.has(b.id);
                 const statusClass =
                   b.status === 'confirmed'
@@ -1251,10 +1256,23 @@ export default function AdminDashboardPage() {
                           target="_blank"
                           rel="noopener noreferrer"
                           className="btn-gold-outline min-h-[38px] px-3 text-xs gap-1"
+                          title={`Send full booking & Meet link to ${b.phone}`}
                         >
                           <MessageCircle size={14} />
                           <span>WhatsApp</span>
                         </a>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShareBooking(b);
+                            setShareWaPhone(b.phone || '');
+                          }}
+                          className="btn-gold-outline min-h-[38px] px-3 text-xs gap-1"
+                          title="Share booking details to any WhatsApp number or copy"
+                        >
+                          <Share2 size={14} />
+                          <span>Share</span>
+                        </button>
                         <select
                           aria-label={`Status for ${b.id}`}
                           value={b.status}
@@ -1594,6 +1612,98 @@ export default function AdminDashboardPage() {
           {/* 11. INTEGRATIONS TAB */}
           {activeTab === 'settings_integrations' && isOwner && <AdminIntegrationsPanel />}
         </>
+      )}
+
+      {/* Share Booking Modal (Any WhatsApp number + Full details preview) */}
+      {shareBooking && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Share Consultation Details"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-blue-200 bg-white p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-blue-100 pb-3">
+              <div>
+                <h2 className="font-heading text-base font-bold text-slate-900">
+                  Share Consultation via WhatsApp
+                </h2>
+                <p className="text-[11px] text-slate-500">{shareBooking.id}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShareBooking(null)}
+                aria-label="Close share dialog"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="space-y-1.5 text-xs">
+              <label htmlFor="share-wa-phone" className="block font-semibold text-slate-800">
+                WhatsApp Phone Number (auto-filled from booking, editable)
+              </label>
+              <input
+                id="share-wa-phone"
+                type="tel"
+                value={shareWaPhone}
+                onChange={(e) => setShareWaPhone(e.target.value)}
+                placeholder="e.g. 7010123479 or leave blank to pick contact"
+                className="min-h-[42px] w-full rounded-btn border border-blue-200 bg-slate-50 px-3 text-xs text-slate-900 focus:border-blue-600 focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                Message Preview
+              </p>
+              <pre className="whitespace-pre-wrap rounded-xl border border-blue-100 bg-blue-50/50 p-3 font-sans text-xs text-slate-800 leading-relaxed">
+                {buildBookingShareText(shareBooking)}
+              </pre>
+            </div>
+
+            <div className="flex flex-wrap gap-2 pt-1">
+              <a
+                href={buildWhatsAppSendUrl(shareWaPhone, buildBookingShareText(shareBooking))}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex-1 inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-btn bg-emerald-600 px-4 text-xs font-bold text-white hover:bg-emerald-700"
+              >
+                <MessageCircle size={15} />
+                <span>Send on WhatsApp</span>
+              </a>
+              <button
+                type="button"
+                onClick={async () => {
+                  await navigator.clipboard.writeText(buildBookingShareText(shareBooking));
+                  toast.success('Full booking details copied!');
+                }}
+                className="btn-gold-outline min-h-[42px] px-3.5 text-xs gap-1.5"
+              >
+                <Copy size={14} />
+                <span>Copy</span>
+              </button>
+              {typeof navigator !== 'undefined' && typeof navigator.share === 'function' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator
+                      .share({
+                        title: `Loga ML Consultation (${shareBooking.id})`,
+                        text: buildBookingShareText(shareBooking),
+                      })
+                      .catch(() => {});
+                  }}
+                  className="btn-gold-outline min-h-[42px] px-3 text-xs gap-1"
+                >
+                  <Share2 size={14} />
+                  <span>More</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
       )}
     </AdminShell>
   );
