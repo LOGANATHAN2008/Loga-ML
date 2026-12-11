@@ -143,16 +143,19 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
   }
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-slate-50 text-slate-900 flex">
+    <div data-client-shell="true" className="min-h-screen w-full overflow-x-clip bg-white text-slate-900 flex">
       {/* Desktop Sidebar */}
       <aside
-        className={`hidden md:flex flex-col border-r border-blue-100 bg-white transition-all duration-200 ${collapsed ? 'w-20' : 'w-64'
+        className={`hidden md:flex flex-col border-r border-blue-100/90 bg-white/95 backdrop-blur-sm transition-all duration-200 ${collapsed ? 'w-20' : 'w-64'
           }`}
       >
-        <div className="flex h-16 items-center justify-between border-b border-blue-100 px-4">
+        <div className="flex h-16 items-center justify-between border-b border-blue-100/80 bg-gradient-to-r from-white via-blue-50/40 to-white px-4">
           {!collapsed ? (
             <Link to="/" aria-label="Home">
-              <BrandLogo size="sm" subtitle="" />
+              <BrandLogo
+                size="sm"
+                subtitle={role === 'developer' ? 'DEVELOPER HUB' : 'CLIENT PORTAL'}
+              />
             </Link>
           ) : (
             <Link to="/" aria-label="Home">
@@ -163,7 +166,7 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
             type="button"
             onClick={() => setCollapsed((c) => !c)}
             aria-label="Toggle sidebar"
-            className="flex h-10 w-10 items-center justify-center rounded-lg border border-blue-200 text-blue-600 hover:bg-blue-50"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-blue-200/80 bg-white text-blue-600 hover:bg-blue-50"
           >
             <Menu size={18} />
           </button>
@@ -178,14 +181,21 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${isActive
-                    ? 'border border-blue-200 bg-blue-50 text-blue-700 font-semibold'
-                    : 'text-slate-600 hover:bg-blue-50/60 hover:text-slate-900'
+                  `flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 text-sm font-medium transition-all ${isActive
+                    ? 'bg-gradient-to-r from-blue-600 to-blue-700 text-white font-semibold shadow-[0_6px_16px_rgba(37,99,235,0.22)]'
+                    : 'text-slate-600 hover:bg-blue-50/80 hover:text-blue-700'
                   }`
                 }
               >
-                <Icon size={18} className="shrink-0 text-blue-600" />
-                {!collapsed && <span>{item.label}</span>}
+                {({ isActive }) => (
+                  <>
+                    <Icon
+                      size={18}
+                      className={`shrink-0 ${isActive ? 'text-white' : 'text-blue-600'}`}
+                    />
+                    {!collapsed && <span>{item.label}</span>}
+                  </>
+                )}
               </NavLink>
             );
           })}
@@ -221,22 +231,22 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <Link
               to="/"
-              className="hidden sm:inline-flex text-xs font-medium text-slate-600 hover:text-blue-600"
+              className="hidden sm:inline-flex items-center rounded-full border border-blue-200/80 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50"
             >
               Public Site
             </Link>
             <NotificationBell />
             <Link
               to={role === 'customer' ? '/dashboard/profile' : '#'}
-              className="flex items-center gap-2.5 rounded-full border border-blue-200 bg-white py-1 pl-1 pr-3"
+              className="flex items-center gap-2.5 rounded-full border border-blue-200/90 bg-white p-0.5 sm:py-1 sm:pl-1 sm:pr-3 shadow-sm hover:border-blue-400"
             >
               <UserAvatar
                 profile={profile}
                 firebaseUser={firebaseUser}
                 size={32}
-                className="h-8 w-8"
+                className="h-8 w-8 ring-2 ring-blue-100"
               />
-              <span className="hidden sm:inline text-xs font-medium text-slate-900 max-w-[160px] truncate">
+              <span className="hidden sm:inline text-xs font-semibold text-slate-900 max-w-[160px] truncate">
                 {displayName}
               </span>
             </Link>
@@ -269,21 +279,64 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm md:hidden">
-          <div className="h-full w-64 border-r border-blue-100 bg-white p-4 flex flex-col justify-between">
+        <div className="fixed inset-0 z-50 flex md:hidden">
+          <div
+            className="fixed inset-0 bg-slate-950/55 backdrop-blur-sm"
+            onClick={() => setMobileOpen(false)}
+          />
+          <div className="relative z-10 flex w-[82vw] max-w-xs flex-col rounded-r-3xl border-r border-blue-200 bg-white shadow-2xl overflow-hidden justify-between">
             <div>
-              <div className="flex items-center justify-between border-b border-blue-100 pb-3 mb-4">
-                <BrandLogo size="sm" subtitle="" />
-                <button
-                  type="button"
-                  onClick={() => setMobileOpen(false)}
-                  aria-label="Close menu"
-                  className="flex h-10 w-10 items-center justify-center rounded-lg border border-blue-200 text-blue-600"
-                >
-                  <X size={18} />
-                </button>
+              <div className="bg-gradient-to-br from-[#0B245B] via-[#1D4ED8] to-[#3B82F6] p-4 text-white">
+                <div className="flex items-center justify-between gap-2 mb-4">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/25 bg-white/15 backdrop-blur-sm">
+                      <BrandMark className="h-6 w-6" />
+                    </div>
+                    <div>
+                      <p className="font-heading text-sm font-bold leading-tight text-white">
+                        {site?.brand || SITE.brand}
+                      </p>
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-blue-100">
+                        {role === 'developer' ? 'Developer Hub' : 'Client Portal'}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setMobileOpen(false)}
+                    aria-label="Close menu"
+                    className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/25 bg-white/15 text-white hover:bg-white/25"
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 rounded-2xl border border-white/20 bg-white/10 p-2.5 backdrop-blur-sm">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <UserAvatar
+                      profile={profile}
+                      firebaseUser={firebaseUser}
+                      size={36}
+                      className="h-9 w-9 shrink-0 ring-2 ring-white/40"
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-bold text-white">{displayName}</p>
+                      <p className="truncate text-[10px] text-blue-100">
+                        {firebaseUser?.email || 'Verified Account'}
+                      </p>
+                    </div>
+                  </div>
+                  <Link
+                    to="/"
+                    onClick={() => setMobileOpen(false)}
+                    className="shrink-0 rounded-xl bg-white px-2.5 py-1.5 text-[11px] font-bold text-blue-700 shadow-sm"
+                  >
+                    Site
+                  </Link>
+                </div>
               </div>
-              <nav className="space-y-1.5">
+
+              <nav className="space-y-1.5 p-3">
                 {items.map((item) => {
                   const Icon = item.icon;
                   return (
@@ -292,23 +345,36 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
                       to={item.to}
                       end={item.end}
                       onClick={() => setMobileOpen(false)}
-                      className="flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 text-sm font-medium text-slate-600 hover:bg-blue-50 hover:text-blue-700"
+                      className={({ isActive }) =>
+                        `flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 text-sm font-medium transition-all ${
+                          isActive
+                            ? 'bg-gradient-to-r from-blue-600 to-blue-700 text-white font-semibold shadow-sm'
+                            : 'text-slate-700 hover:bg-blue-50 hover:text-blue-700'
+                        }`
+                      }
                     >
-                      <Icon size={18} className="text-blue-600" />
-                      <span>{item.label}</span>
+                      {({ isActive }) => (
+                        <>
+                          <Icon size={18} className={isActive ? 'text-white' : 'text-blue-600'} />
+                          <span>{item.label}</span>
+                        </>
+                      )}
                     </NavLink>
                   );
                 })}
               </nav>
             </div>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 text-sm font-medium text-red-600"
-            >
-              <LogOut size={18} />
-              <span>Sign Out</span>
-            </button>
+
+            <div className="border-t border-blue-100 p-3 bg-slate-50/70">
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 text-xs font-bold text-red-600"
+              >
+                <LogOut size={16} />
+                <span>Sign Out</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
