@@ -135,8 +135,8 @@ export default function ProjectTrackingPage() {
   return (
     <DashboardLayout title={project.title}>
       {/* Top Progress + Meta */}
-      <div className="grid gap-6 lg:grid-cols-4 mb-8">
-        <div className="lg:col-span-3 rounded-card border border-blue-200 bg-white p-6 shadow-card">
+      <div className="grid w-full min-w-0 grid-cols-1 gap-6 lg:grid-cols-4 mb-8">
+        <div className="min-w-0 lg:col-span-3 rounded-card border border-blue-200 bg-white p-6 shadow-card">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
             <div>
               <span className="text-xs font-semibold uppercase tracking-wider text-blue-600">
@@ -249,8 +249,8 @@ export default function ProjectTrackingPage() {
       </div>
 
       {/* Updates + Files + Chat */}
-      <div className="grid gap-6 lg:grid-cols-2 mb-8">
-        <div className="space-y-6">
+      <div className="grid w-full min-w-0 grid-cols-1 gap-6 lg:grid-cols-2 mb-8">
+        <div className="min-w-0 space-y-6">
           <div className="rounded-card border border-blue-200 bg-white p-6 shadow-card">
             <h2 className="font-heading text-lg font-bold text-slate-900 mb-4">Milestone Updates</h2>
             {updates.length === 0 ? (

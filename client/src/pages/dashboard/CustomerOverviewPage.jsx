@@ -174,12 +174,12 @@ export default function CustomerOverviewPage() {
             </div>
           </div>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid w-full min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
             {projects.map((project) => (
               <Link
                 key={project.id}
                 to={`/dashboard/projects/${project.id}`}
-                className="card-luxury p-6 flex flex-col justify-between gap-4"
+                className="card-luxury min-w-0 p-6 flex flex-col justify-between gap-4"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">

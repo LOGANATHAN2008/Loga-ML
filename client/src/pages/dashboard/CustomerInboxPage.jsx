@@ -274,7 +274,7 @@ export default function CustomerInboxPage() {
         </div>
 
         {/* Helpful Shortcuts */}
-        <aside className="space-y-4">
+        <aside className="min-w-0 space-y-4">
           <div className="rounded-card border border-blue-200 bg-white p-5 shadow-card space-y-3">
             <h3 className="font-heading text-sm font-bold text-slate-900">Quick Shortcuts</h3>
             <Link

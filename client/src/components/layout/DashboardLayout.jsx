@@ -7,6 +7,7 @@ import {
   Menu,
   MessageSquare,
   Package,
+  Shield,
   User,
   X,
 } from 'lucide-react';
@@ -50,9 +51,20 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
   const items =
     navItems ||
     (role === 'admin'
-      ? [{ label: 'Admin Console', to: '/admin', icon: LayoutDashboard, end: true }]
+      ? [
+          { label: 'Overview', to: '/dashboard', icon: LayoutDashboard, end: true },
+          { label: 'Bookings', to: '/dashboard/bookings', icon: Calendar },
+          { label: 'Orders', to: '/dashboard/orders', icon: Package },
+          { label: 'Profile', to: '/dashboard/profile', icon: User },
+          { label: 'Admin', to: '/admin', icon: Shield, end: true },
+          { label: 'Inbox & Chat', to: '/dashboard/inbox', icon: MessageSquare },
+          { label: 'Payments', to: '/dashboard/payments', icon: CreditCard },
+        ]
       : role === 'developer'
-        ? [{ label: 'Developer Workspace', to: '/developer', icon: FolderKanban, end: true }]
+        ? [
+            { label: 'Workspace', to: '/developer', icon: FolderKanban, end: true },
+            { label: 'Profile', to: '/dashboard/profile', icon: User },
+          ]
         : CUSTOMER_NAV);
 
   const displayName =
@@ -253,7 +265,7 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
           </div>
         </header>
 
-        <main className="flex-1 min-w-0 p-3.5 pb-28 sm:p-6 lg:p-8 md:pb-8 max-w-6xl w-full mx-auto">
+        <main className="flex-1 min-w-0 overflow-x-clip p-3.5 pb-28 sm:p-6 lg:p-8 md:pb-8 max-w-6xl w-full mx-auto">
           <SwipeablePager
             items={items}
             currentIndex={currentNavIndex}
@@ -431,7 +443,11 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
                 }}
               >
                 <Icon size={18} />
-                <span className="truncate max-w-[60px] leading-tight tracking-[-0.01em]">
+                <span
+                  className={`truncate leading-tight tracking-[-0.01em] ${
+                    dockCount <= 3 ? 'max-w-full px-1' : 'max-w-[60px]'
+                  }`}
+                >
                   {item.label}
                 </span>
               </NavLink>

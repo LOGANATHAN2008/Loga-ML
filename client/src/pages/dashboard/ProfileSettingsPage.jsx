@@ -222,9 +222,9 @@ export default function ProfileSettingsPage() {
 
   return (
     <DashboardLayout title="Profile & Referrals">
-      <div className="grid gap-6 lg:grid-cols-3 items-start">
-        <div className="space-y-6">
-          <div className="card-luxury p-6 text-center space-y-4">
+      <div className="grid w-full min-w-0 grid-cols-1 gap-6 lg:grid-cols-3 items-start">
+        <div className="w-full min-w-0 space-y-6">
+          <div className="card-luxury w-full min-w-0 overflow-hidden p-5 sm:p-6 text-center space-y-4">
             <UserAvatar
               profile={profile}
               firebaseUser={firebaseUser}
@@ -232,11 +232,11 @@ export default function ProfileSettingsPage() {
               textClassName="text-2xl"
               className="mx-auto h-24 w-24 border-2 border-blue-600"
             />
-            <div>
-              <p className="font-heading text-base font-bold text-slate-900">
+            <div className="min-w-0">
+              <p className="font-heading text-base font-bold text-slate-900 truncate">
                 {profile?.name || firebaseUser?.displayName || 'Client Account'}
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 break-all">
                 {profile?.email || firebaseUser?.email || ''}
               </p>
             </div>
@@ -250,25 +250,25 @@ export default function ProfileSettingsPage() {
             />
           </div>
 
-          <div className="card-luxury p-5 sm:p-6 space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="font-heading text-base font-bold text-slate-900 flex items-center gap-2">
-                <Share2 size={18} className="text-blue-600" />
-                <span>Your Referral Code</span>
+          <div className="card-luxury w-full min-w-0 overflow-hidden p-4 sm:p-6 space-y-4">
+            <div className="flex min-w-0 items-center justify-between gap-2">
+              <h2 className="min-w-0 font-heading text-base font-bold text-slate-900 flex items-center gap-2">
+                <Share2 size={18} className="shrink-0 text-blue-600" />
+                <span className="truncate">Your Referral Code</span>
               </h2>
-              <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[11px] font-bold text-blue-700">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[11px] font-bold text-blue-700">
                 <Users size={12} />
                 <span>{referrals.length}</span>
               </span>
             </div>
 
             {/* Code Box */}
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/70 px-4 py-3">
-              <div className="min-w-0">
+            <div className="flex w-full min-w-0 items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/70 px-3 sm:px-4 py-3">
+              <div className="min-w-0 flex-1">
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                   Referral Code
                 </p>
-                <p className="font-heading text-base font-bold text-blue-700 tracking-wide">
+                <p className="truncate font-heading text-base font-bold text-blue-700 tracking-wide">
                   {referralCode || '...'}
                 </p>
               </div>
@@ -277,7 +277,7 @@ export default function ProfileSettingsPage() {
                 onClick={handleCopyCode}
                 disabled={!referralCode}
                 aria-label="Copy referral code"
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-3 text-xs font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-50"
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-3 text-xs font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-50"
               >
                 {copiedCode ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
                 <span>{copiedCode ? 'Copied' : 'Copy'}</span>
@@ -286,8 +286,10 @@ export default function ProfileSettingsPage() {
 
             {/* Invite Link Box */}
             {referralLink && (
-              <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
-                <span className="truncate font-mono text-[11px] text-slate-600">{referralLink}</span>
+              <div className="flex w-full min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+                <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-slate-600">
+                  {referralLink}
+                </span>
                 <button
                   type="button"
                   onClick={handleCopyLink}
@@ -300,45 +302,45 @@ export default function ProfileSettingsPage() {
             )}
 
             {/* Share Buttons */}
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid w-full min-w-0 grid-cols-2 gap-2">
               <a
                 href={whatsappShareHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-btn bg-emerald-600 px-3 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 ${
+                className={`inline-flex min-h-[40px] w-full min-w-0 items-center justify-center gap-1.5 rounded-btn bg-emerald-600 px-3 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 ${
                   !referralCode ? 'pointer-events-none opacity-50' : ''
                 }`}
               >
-                <MessageCircle size={15} />
-                <span>WhatsApp</span>
+                <MessageCircle size={15} className="shrink-0" />
+                <span className="truncate">WhatsApp</span>
               </a>
               <button
                 type="button"
                 onClick={handleNativeShare}
                 disabled={!referralCode}
-                className="btn-gold min-h-[40px] px-3 text-xs gap-1.5 disabled:opacity-50"
+                className="btn-gold min-h-[40px] w-full min-w-0 px-3 text-xs gap-1.5 disabled:opacity-50"
               >
-                <Share2 size={15} />
-                <span>Share</span>
+                <Share2 size={15} className="shrink-0" />
+                <span className="truncate">Share</span>
               </button>
             </div>
 
             {/* Stats Row */}
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-xl border border-blue-100 bg-slate-50 p-2.5">
-                <p className="text-[10px] font-medium text-slate-500">Total</p>
+            <div className="grid w-full min-w-0 grid-cols-3 gap-2 text-center">
+              <div className="min-w-0 rounded-xl border border-blue-100 bg-slate-50 px-1.5 py-2.5 sm:p-2.5">
+                <p className="truncate text-[10px] font-medium text-slate-500">Total</p>
                 <p className="mt-0.5 font-heading text-base font-bold text-slate-900">
                   {referrals.length}
                 </p>
               </div>
-              <div className="rounded-xl border border-amber-100 bg-amber-50/60 p-2.5">
-                <p className="text-[10px] font-medium text-amber-700">Pending</p>
+              <div className="min-w-0 rounded-xl border border-amber-100 bg-amber-50/60 px-1.5 py-2.5 sm:p-2.5">
+                <p className="truncate text-[10px] font-medium text-amber-700">Pending</p>
                 <p className="mt-0.5 font-heading text-base font-bold text-amber-800">
                   {pendingCount}
                 </p>
               </div>
-              <div className="rounded-xl border border-emerald-100 bg-emerald-50/70 p-2.5">
-                <p className="text-[10px] font-medium text-emerald-700">Rewarded</p>
+              <div className="min-w-0 rounded-xl border border-emerald-100 bg-emerald-50/70 px-1.5 py-2.5 sm:p-2.5">
+                <p className="truncate text-[10px] font-medium text-emerald-700">Rewarded</p>
                 <p className="mt-0.5 font-heading text-base font-bold text-emerald-700">
                   {rewardedCount}
                 </p>
@@ -397,7 +399,7 @@ export default function ProfileSettingsPage() {
                   <Tag size={12} className="text-blue-600" />
                   <span>Have a friend&apos;s referral code?</span>
                 </label>
-                <div className="flex gap-2">
+                <div className="flex w-full min-w-0 gap-2">
                   <input
                     id="apply-friend-ref"
                     type="text"
@@ -409,7 +411,7 @@ export default function ProfileSettingsPage() {
                   <button
                     type="submit"
                     disabled={applyingRef || !friendRefCode.trim()}
-                    className="btn-gold-outline min-h-[38px] px-3 text-xs disabled:opacity-50"
+                    className="btn-gold-outline min-h-[38px] shrink-0 px-3 text-xs disabled:opacity-50"
                   >
                     {applyingRef ? 'Applying...' : 'Apply'}
                   </button>
@@ -419,9 +421,9 @@ export default function ProfileSettingsPage() {
           </div>
 
           {!isInstalled && (
-            <div className="card-luxury p-6 space-y-3">
+            <div className="card-luxury w-full min-w-0 overflow-hidden p-5 sm:p-6 space-y-3">
               <h2 className="font-heading text-base font-bold text-slate-900 flex items-center gap-2">
-                <Smartphone size={18} className="text-blue-600" />
+                <Smartphone size={18} className="shrink-0 text-blue-600" />
                 <span>Mobile &amp; Desktop App</span>
               </h2>
               <p className="text-xs leading-relaxed text-slate-600">
@@ -441,10 +443,10 @@ export default function ProfileSettingsPage() {
           )}
         </div>
 
-        <div className="lg:col-span-2 space-y-6">
+        <div className="w-full min-w-0 lg:col-span-2 space-y-6">
           <form
             onSubmit={handleSaveProfile}
-            className="rounded-card border border-blue-200 bg-white p-6 shadow-card space-y-4"
+            className="w-full min-w-0 overflow-hidden rounded-card border border-blue-200 bg-white p-5 sm:p-6 shadow-card space-y-4"
           >
             <h2 className="font-heading text-lg font-bold text-slate-900">Personal Details</h2>
 
@@ -512,10 +514,10 @@ export default function ProfileSettingsPage() {
 
           <form
             onSubmit={handlePasswordChange}
-            className="rounded-card border border-blue-200 bg-white p-6 shadow-card space-y-4"
+            className="w-full min-w-0 overflow-hidden rounded-card border border-blue-200 bg-white p-5 sm:p-6 shadow-card space-y-4"
           >
             <h2 className="font-heading text-lg font-bold text-slate-900 flex items-center gap-2">
-              <KeyRound size={18} className="text-blue-600" />
+              <KeyRound size={18} className="shrink-0 text-blue-600" />
               <span>Change Password</span>
             </h2>
             <div className="flex flex-col sm:flex-row gap-3">
@@ -524,9 +526,9 @@ export default function ProfileSettingsPage() {
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="New password (min 6 chars)"
-                className={`${inputClass} flex-1`}
+                className={`${inputClass} min-w-0 flex-1`}
               />
-              <button type="submit" className="btn-gold-outline min-h-[46px]">
+              <button type="submit" className="btn-gold-outline min-h-[46px] shrink-0">
                 Update Password
               </button>
             </div>
@@ -534,7 +536,7 @@ export default function ProfileSettingsPage() {
 
           <section
             id="privacy-controls"
-            className="rounded-card border border-blue-200 bg-white p-6 shadow-card space-y-4"
+            className="w-full min-w-0 overflow-hidden rounded-card border border-blue-200 bg-white p-5 sm:p-6 shadow-card space-y-4"
           >
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>

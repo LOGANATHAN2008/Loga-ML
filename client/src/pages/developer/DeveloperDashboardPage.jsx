@@ -122,8 +122,8 @@ export default function DeveloperDashboardPage() {
           </p>
         </div>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-3 items-start">
-          <div className="space-y-3">
+        <div className="grid w-full min-w-0 grid-cols-1 gap-6 lg:grid-cols-3 items-start">
+          <div className="min-w-0 space-y-3">
             <h2 className="font-heading text-sm font-semibold uppercase tracking-wider text-blue-700">
               Assigned Projects ({projects.length})
             </h2>
@@ -167,7 +167,7 @@ export default function DeveloperDashboardPage() {
           </div>
 
           {selected && (
-            <div className="lg:col-span-2 space-y-6">
+            <div className="min-w-0 lg:col-span-2 space-y-6">
               <div className="rounded-card border border-blue-200 bg-white p-6 shadow-card">
                 <h2 className="font-heading text-lg font-bold text-slate-900 flex items-center gap-2 mb-4">
                   <FileText size={18} className="text-blue-600" />
@@ -192,9 +192,9 @@ export default function DeveloperDashboardPage() {
                       {selected.requirements?.contentReady ? 'Yes' : 'Needs assistance'}
                     </dd>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <dt className="text-slate-500">Colors / Reference</dt>
-                    <dd className="text-slate-900 font-medium mt-0.5">
+                    <dd className="text-slate-900 font-medium mt-0.5 break-words">
                       {selected.requirements?.colorPreferences || '-'}{' '}
                       {selected.requirements?.referenceUrls ? `(${selected.requirements.referenceUrls})` : ''}
                     </dd>
