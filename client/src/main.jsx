@@ -6,6 +6,7 @@ import App from './App';
 import ErrorBoundary from './components/ui/ErrorBoundary';
 import { AuthProvider } from './context/AuthContext';
 import { ConsentProvider } from './context/ConsentContext';
+import { PwaInstallProvider } from './context/PwaInstallContext';
 import { SettingsProvider } from './context/SettingsContext';
 import './index.css';
 
@@ -16,19 +17,21 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         <SettingsProvider>
           <AuthProvider>
             <ConsentProvider>
-              <App />
-              <Toaster
-                position="top-right"
-                toastOptions={{
-                  style: {
-                    background: '#FFFFFF',
-                    color: '#0F172A',
-                    border: '1px solid #BFDBFE',
-                    borderRadius: '12px',
-                    boxShadow: '0 10px 25px rgba(15, 23, 42, 0.1)',
-                  },
-                }}
-              />
+              <PwaInstallProvider>
+                <App />
+                <Toaster
+                  position="top-right"
+                  toastOptions={{
+                    style: {
+                      background: '#FFFFFF',
+                      color: '#0F172A',
+                      border: '1px solid #BFDBFE',
+                      borderRadius: '12px',
+                      boxShadow: '0 10px 25px rgba(15, 23, 42, 0.1)',
+                    },
+                  }}
+                />
+              </PwaInstallProvider>
             </ConsentProvider>
           </AuthProvider>
         </SettingsProvider>

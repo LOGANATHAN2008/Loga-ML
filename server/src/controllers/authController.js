@@ -2,6 +2,7 @@ import {
   acceptUserLegalTerms,
   deleteUserAccountData,
   exportUserAccountData,
+  markUserPwaInstalled,
   syncUserProfile,
 } from '../services/authService.js';
 import { asyncHandler } from '../utils/errors.js';
@@ -38,6 +39,11 @@ export const exportMyData = asyncHandler(async (req, res) => {
 
 export const deleteMyAccount = asyncHandler(async (req, res) => {
   const result = await deleteUserAccountData(req.user.uid);
+  res.json({ ok: true, data: result });
+});
+
+export const postPwaInstalled = asyncHandler(async (req, res) => {
+  const result = await markUserPwaInstalled(req.user.uid);
   res.json({ ok: true, data: result });
 });
 

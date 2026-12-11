@@ -3,6 +3,8 @@ import { Suspense, lazy, useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import PublicLayout from './components/layout/PublicLayout';
+import InstallPrompt from './components/pwa/InstallPrompt';
+import PwaUpdatePrompt from './components/pwa/PwaUpdatePrompt';
 import CookieConsent from './components/ui/CookieConsent';
 import TermsUpdateModal from './components/ui/TermsUpdateModal';
 import { PUBLIC_ROUTES } from './config/routes.config';
@@ -179,6 +181,14 @@ export default function App() {
             }
           />
           <Route
+            path="/dashboard/projects"
+            element={
+              <ProtectedRoute roles={['customer', 'admin']}>
+                <CustomerOrdersPage mode="orders" />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/dashboard/projects/:id"
             element={
               <ProtectedRoute roles={['customer', 'developer', 'admin']}>
@@ -221,6 +231,8 @@ export default function App() {
       </Suspense>
       <CookieConsent />
       <TermsUpdateModal />
+      <InstallPrompt />
+      <PwaUpdatePrompt />
     </MotionConfig>
   );
 }

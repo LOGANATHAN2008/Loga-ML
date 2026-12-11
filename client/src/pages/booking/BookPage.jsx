@@ -379,6 +379,7 @@ export default function BookPage() {
         }
       }
       clearPendingBookingDraft();
+      window.dispatchEvent(new CustomEvent('lml:booking-created'));
       toast.success(
         finalBooking?.emailDelivery?.sent
           ? `Booked! Confirmation email sent to ${formValues.email.trim()}.`

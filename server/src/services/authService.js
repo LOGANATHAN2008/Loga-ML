@@ -280,3 +280,14 @@ export async function deleteUserAccountData(uid) {
 
   return { deleted: true, uid };
 }
+
+export async function markUserPwaInstalled(uid) {
+  const userRef = db.doc(`users/${uid}`);
+  const snap = await userRef.get();
+  if (!snap.exists) return { recorded: false };
+  await userRef.update({
+    pwaInstalledAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+  return { recorded: true };
+}

@@ -1,7 +1,8 @@
-import { Github, Globe, Instagram, Linkedin, Mail, MapPin } from 'lucide-react';
+import { Github, Globe, Instagram, Linkedin, Mail, MapPin, Smartphone } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useConsent } from '../../context/ConsentContext';
 import { useSettings } from '../../context/SettingsContext';
+import { usePwaInstall } from '../../hooks/usePwaInstall';
 import { CircleBrandEmblem } from '../ui/BrandLogo';
 
 const LEGAL_LINKS = [
@@ -17,6 +18,7 @@ const BOTTOM_LEGAL_LINKS = [...LEGAL_LINKS, SITEMAP_LINK];
 export default function Footer() {
   const year = new Date().getFullYear();
   const { openSettings } = useConsent();
+  const { isInstalled, triggerInstall } = usePwaInstall();
   const site = useSettings('site');
   const nav = useSettings('navigation');
 
@@ -115,6 +117,16 @@ export default function Footer() {
               >
                 <span>WhatsApp Direct Chat</span>
               </a>
+              {!isInstalled && (
+                <button
+                  type="button"
+                  onClick={triggerInstall}
+                  className="inline-flex items-center gap-1.5 rounded-btn border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 hover:border-blue-500 hover:bg-blue-50"
+                >
+                  <Smartphone size={14} aria-hidden="true" />
+                  <span>Install app</span>
+                </button>
+              )}
             </div>
 
             {showSocials && (

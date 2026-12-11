@@ -209,6 +209,11 @@ function applyThemeToDocument(themeSettings, isDarkEffective, activeFestival = n
   } else {
     root.removeAttribute('data-festival-theme');
   }
+
+  const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeColorMeta && colors.primary) {
+    themeColorMeta.setAttribute('content', colors.primary);
+  }
 }
 
 export function publishLocalSettingsUpdate(docId, data) {
@@ -450,12 +455,21 @@ export function SettingsProvider({ children }) {
   }, [theme, isDarkEffective, activeFestival]);
 
   useEffect(() => {
-    if (!site?.favicon || typeof document === 'undefined') return;
-    let iconLink = document.querySelector('link[rel="icon"]');
-    if (iconLink && iconLink.getAttribute('href') !== site.favicon) {
-      iconLink.setAttribute('href', site.favicon);
+    if (typeof document === 'undefined') return;
+    if (site?.favicon) {
+      const iconLink = document.querySelector('link[rel="icon"][type="image/svg+xml"]') ||
+        document.querySelector('link[rel="icon"]');
+      if (iconLink && iconLink.getAttribute('href') !== site.favicon) {
+        iconLink.setAttribute('href', site.favicon);
+      }
     }
-  }, [site?.favicon]);
+    if (site?.brand) {
+      const appleTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+      if (appleTitle && appleTitle.getAttribute('content') !== site.brand) {
+        appleTitle.setAttribute('content', site.brand);
+      }
+    }
+  }, [site?.favicon, site?.brand]);
 
   const toggleDarkMode = useCallback(() => {
     setUserDarkMode((prev) => {

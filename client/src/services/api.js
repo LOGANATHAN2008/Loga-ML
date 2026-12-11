@@ -1006,3 +1006,10 @@ export async function downloadAdminInvoicePdf(invoiceNumber, token, { inline = f
   URL.revokeObjectURL(url);
   return blob;
 }
+
+export function recordPwaInstallApi(token) {
+  return request('/auth/pwa-installed', {
+    method: 'POST',
+    token,
+  });
+}

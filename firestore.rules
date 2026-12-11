@@ -150,6 +150,7 @@ service cloud.firestore {
           'avatarUrl',
           'avatarPublicId',
           'legal',
+          'pwaInstalledAt',
           'updatedAt'
         ])
       );

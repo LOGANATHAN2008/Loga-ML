@@ -1,5 +1,5 @@
 import { collection, doc, query, serverTimestamp, updateDoc, where } from 'firebase/firestore';
-import { Copy, Download, KeyRound, Share2, Shield, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { Copy, Download, KeyRound, Share2, Shield, SlidersHorizontal, Smartphone, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Link, useNavigate } from 'react-router-dom';
@@ -11,11 +11,13 @@ import { SITE } from '../../config/site';
 import { useAuth } from '../../context/AuthContext';
 import { useConsent } from '../../context/ConsentContext';
 import { useCollection } from '../../hooks/useFirestore';
+import { usePwaInstall } from '../../hooks/usePwaInstall';
 import { deleteMyAccount, exportMyData } from '../../services/api';
 
 export default function ProfileSettingsPage() {
   const { firebaseUser, profile, changePassword, getToken, logout } = useAuth();
   const { openSettings } = useConsent();
+  const { isInstalled, isIos, triggerInstall } = usePwaInstall();
   const navigate = useNavigate();
   const uid = firebaseUser?.uid;
 
@@ -193,6 +195,28 @@ export default function ProfileSettingsPage() {
               )
             </p>
           </div>
+
+          {!isInstalled && (
+            <div className="card-luxury p-6 space-y-3">
+              <h2 className="font-heading text-base font-bold text-slate-900 flex items-center gap-2">
+                <Smartphone size={18} className="text-blue-600" />
+                <span>Mobile &amp; Desktop App</span>
+              </h2>
+              <p className="text-xs leading-relaxed text-slate-600">
+                Install {SITE.brand} on your home screen for instant booking alerts and live project
+                tracking.
+                {isIos ? ' On iPhone, tap below for Add to Home Screen steps (required for push).' : ''}
+              </p>
+              <button
+                type="button"
+                onClick={triggerInstall}
+                className="btn-gold-outline w-full min-h-[42px] gap-2 text-xs"
+              >
+                <Smartphone size={15} />
+                <span>Install app</span>
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="lg:col-span-2 space-y-6">

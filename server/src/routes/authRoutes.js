@@ -5,6 +5,7 @@ import {
   exportMyData,
   getCurrentUser,
   postAcceptLegal,
+  postPwaInstalled,
   syncAuth,
 } from '../controllers/authController.js';
 import { verifyFirebaseToken } from '../middleware/auth.js';
@@ -37,6 +38,7 @@ router.post('/sync', authLimiter, verifyFirebaseToken, validateBody(syncSchema),
 router.post('/legal', authLimiter, verifyFirebaseToken, validateBody(acceptLegalSchema), postAcceptLegal);
 router.get('/export-data', verifyFirebaseToken, exportMyData);
 router.delete('/account', verifyFirebaseToken, validateBody(deleteAccountSchema), deleteMyAccount);
+router.post('/pwa-installed', authLimiter, verifyFirebaseToken, postPwaInstalled);
 router.get('/me', verifyFirebaseToken, getCurrentUser);
 
 export default router;
