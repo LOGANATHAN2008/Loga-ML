@@ -287,6 +287,10 @@ export default function AdminShell({
   const displayName =
     profile?.name || firebaseUser?.displayName || firebaseUser?.email?.split('@')[0] || 'Admin';
 
+  const dockBaseIds = ['analytics', 'bookings', 'communication', 'payments'];
+  const dockTabIdx = dockBaseIds.indexOf(activeTab);
+  const dockActiveIndex = mobileOpen || dockTabIdx === -1 ? 4 : dockTabIdx;
+
   const renderSidebarLinks = (isMobile = false) => (
     <div className="flex-1 overflow-y-auto space-y-5 p-3">
       {visibleGroups.map((grp) => (
@@ -498,7 +502,7 @@ export default function AdminShell({
 
       {/* Main Column */}
       <div className="flex flex-1 flex-col min-w-0">
-        <header className="sticky top-0 z-30 border-b border-blue-100 bg-white/95 backdrop-blur-md">
+        <header className="sticky top-0 z-30 border-b border-white/60 ios-liquid-header md:border-blue-100 md:bg-white/95">
           <div className="flex h-14 sm:h-16 items-center justify-between gap-2.5 px-3.5 sm:px-6">
             <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
               <button
@@ -583,7 +587,7 @@ export default function AdminShell({
           </div>
 
           {/* Mobile Horizontal Quick-Tab Strip */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar border-t border-blue-50 bg-slate-50/80 px-3.5 py-2 md:hidden">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar border-t border-white/50 bg-white/20 px-3.5 py-2 md:hidden">
             {quickNavItems.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
@@ -598,10 +602,10 @@ export default function AdminShell({
                   key={item.id}
                   type="button"
                   onClick={() => onSelectTab(item.id)}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition-all ${
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition-all active:scale-95 ${
                     active
-                      ? 'bg-blue-600 text-white shadow-sm'
-                      : 'border border-blue-100 bg-white text-slate-600'
+                      ? 'bg-blue-600 text-white shadow-[0_4px_12px_rgba(37,99,235,0.28)]'
+                      : 'border border-white/75 bg-white/55 text-slate-700 backdrop-blur-md'
                   }`}
                 >
                   <Icon size={13} className="shrink-0" />
@@ -621,61 +625,88 @@ export default function AdminShell({
           </div>
         </header>
 
-        <main className="flex-1 px-3.5 py-4 pb-24 sm:p-6 lg:p-8 md:pb-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 px-3.5 py-4 pb-28 sm:p-6 lg:p-8 md:pb-8 max-w-7xl w-full mx-auto">
           {children}
         </main>
       </div>
 
-      {/* Mobile Bottom App Dock */}
+      {/* Floating Apple iOS-Style Liquid Transparent Glass Bottom Dock */}
       <nav
         aria-label="Mobile quick navigation"
-        className="fixed bottom-0 inset-x-0 z-40 grid grid-cols-5 border-t border-blue-100 bg-white/95 px-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom))] pt-1.5 shadow-[0_-8px_28px_rgba(15,23,42,0.08)] backdrop-blur-md md:hidden"
+        className="fixed inset-x-3 bottom-[max(0.65rem,env(safe-area-inset-bottom))] z-40 rounded-[28px] ios-liquid-dock p-1.5 md:hidden"
       >
-        {[
-          { id: 'analytics', label: 'Home', icon: BarChart3 },
-          {
-            id: 'bookings',
-            label: 'Bookings',
-            icon: Calendar,
-            badge: unreadBookingsCount > 0 ? unreadBookingsCount : null,
-          },
-          { id: 'communication', label: 'Inbox', icon: MessageCircle },
-          { id: 'payments', label: 'Payments', icon: Wallet },
-        ].map((dock) => {
-          const Icon = dock.icon;
-          const active = activeTab === dock.id;
-          return (
-            <button
-              key={dock.id}
-              type="button"
-              onClick={() => onSelectTab(dock.id)}
-              className={`relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-semibold transition-colors ${
-                active ? 'text-blue-700 bg-blue-50/90' : 'text-slate-500'
-              }`}
-            >
-              <div className="relative">
-                <Icon size={18} strokeWidth={active ? 2.4 : 2} />
-                {dock.badge ? (
-                  <span className="absolute -right-2 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-emerald-500 px-1 text-[9px] font-bold text-white">
-                    {dock.badge}
-                  </span>
-                ) : null}
-              </div>
-              <span>{dock.label}</span>
-            </button>
-          );
-        })}
+        {/* Specular top rim glint */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-7 top-0 h-px bg-gradient-to-r from-transparent via-white to-transparent opacity-95"
+        />
 
-        <button
-          type="button"
-          onClick={() => setMobileOpen(true)}
-          className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-semibold transition-colors ${
-            mobileOpen ? 'text-blue-700 bg-blue-50' : 'text-slate-500'
-          }`}
-        >
-          <LayoutGrid size={18} strokeWidth={2} />
-          <span>More</span>
-        </button>
+        <div className="relative grid grid-cols-5 items-center">
+          {/* Sliding liquid glass capsule indicator */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-0 p-0.5 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            style={{
+              width: '20%',
+              transform: `translateX(${dockActiveIndex * 100}%)`,
+            }}
+          >
+            <div className="h-full w-full rounded-[22px] ios-liquid-pill" />
+          </div>
+
+          {[
+            { id: 'analytics', label: 'Home', icon: BarChart3 },
+            {
+              id: 'bookings',
+              label: 'Bookings',
+              icon: Calendar,
+              badge: unreadBookingsCount > 0 ? unreadBookingsCount : null,
+            },
+            { id: 'communication', label: 'Inbox', icon: MessageCircle },
+            { id: 'payments', label: 'Payments', icon: Wallet },
+          ].map((dock) => {
+            const Icon = dock.icon;
+            const active = activeTab === dock.id && !mobileOpen;
+            return (
+              <button
+                key={dock.id}
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onSelectTab(dock.id);
+                }}
+                className={`relative z-10 flex flex-col items-center justify-center gap-0.5 rounded-[22px] py-2 text-[10px] transition-all duration-200 active:scale-95 ${
+                  active
+                    ? 'text-blue-600 font-bold'
+                    : 'text-slate-700/90 font-semibold hover:text-slate-900'
+                }`}
+              >
+                <div className="relative">
+                  <Icon size={18} strokeWidth={active ? 2.4 : 1.9} />
+                  {dock.badge ? (
+                    <span className="absolute -right-2 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-emerald-500 px-1 text-[9px] font-bold text-white shadow-sm ring-1 ring-white">
+                      {dock.badge}
+                    </span>
+                  ) : null}
+                </div>
+                <span className="leading-tight tracking-[-0.01em]">{dock.label}</span>
+              </button>
+            );
+          })}
+
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            className={`relative z-10 flex flex-col items-center justify-center gap-0.5 rounded-[22px] py-2 text-[10px] transition-all duration-200 active:scale-95 ${
+              dockActiveIndex === 4
+                ? 'text-blue-600 font-bold'
+                : 'text-slate-700/90 font-semibold hover:text-slate-900'
+            }`}
+          >
+            <LayoutGrid size={18} strokeWidth={dockActiveIndex === 4 ? 2.4 : 1.9} />
+            <span className="leading-tight tracking-[-0.01em]">More</span>
+          </button>
+        </div>
       </nav>
 
       {/* Global Search Modal (Ctrl/Cmd+K) */}

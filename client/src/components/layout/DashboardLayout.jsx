@@ -74,9 +74,8 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
     <div className="min-h-screen bg-slate-50 text-slate-900 flex">
       {/* Desktop Sidebar */}
       <aside
-        className={`hidden md:flex flex-col border-r border-blue-100 bg-white transition-all duration-200 ${
-          collapsed ? 'w-20' : 'w-64'
-        }`}
+        className={`hidden md:flex flex-col border-r border-blue-100 bg-white transition-all duration-200 ${collapsed ? 'w-20' : 'w-64'
+          }`}
       >
         <div className="flex h-16 items-center justify-between border-b border-blue-100 px-4">
           {!collapsed ? (
@@ -107,10 +106,9 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${
-                    isActive
-                      ? 'border border-blue-200 bg-blue-50 text-blue-700 font-semibold'
-                      : 'text-slate-600 hover:bg-blue-50/60 hover:text-slate-900'
+                  `flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${isActive
+                    ? 'border border-blue-200 bg-blue-50 text-blue-700 font-semibold'
+                    : 'text-slate-600 hover:bg-blue-50/60 hover:text-slate-900'
                   }`
                 }
               >
@@ -173,7 +171,7 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">{children}</main>
+        <main className="flex-1 p-4 pb-28 sm:p-6 lg:p-8 md:pb-8 max-w-6xl w-full mx-auto">{children}</main>
       </div>
 
       {/* Mobile Drawer */}
@@ -222,29 +220,38 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
         </div>
       )}
 
-      {/* Mobile Bottom Tab Bar */}
+      {/* Floating Apple iOS-Style Liquid Transparent Glass Bottom Tab Bar */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-blue-100 bg-white/95 backdrop-blur md:hidden"
+        className="fixed inset-x-3 bottom-[max(0.65rem,env(safe-area-inset-bottom))] z-30 rounded-[28px] ios-liquid-dock p-1.5 md:hidden"
         aria-label="Mobile dashboard bar"
       >
-        {items.slice(0, 5).map((item) => {
-          const Icon = item.icon;
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) =>
-                `flex flex-1 flex-col items-center justify-center py-2 text-[10px] ${
-                  isActive ? 'text-blue-600 font-semibold' : 'text-slate-500'
-                }`
-              }
-            >
-              <Icon size={18} />
-              <span className="mt-0.5 truncate max-w-[60px]">{item.label}</span>
-            </NavLink>
-          );
-        })}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-7 top-0 h-px bg-gradient-to-r from-transparent via-white to-transparent opacity-95"
+        />
+        <div className="flex items-center">
+          {items.slice(0, 5).map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  `flex flex-1 flex-col items-center justify-center gap-0.5 rounded-[22px] py-2 text-[10px] transition-all duration-200 active:scale-95 ${isActive
+                    ? 'ios-liquid-pill text-blue-600 font-bold'
+                    : 'text-slate-700/90 font-semibold'
+                  }`
+                }
+              >
+                <Icon size={18} />
+                <span className="truncate max-w-[60px] leading-tight tracking-[-0.01em]">
+                  {item.label}
+                </span>
+              </NavLink>
+            );
+          })}
+        </div>
       </nav>
     </div>
   );
