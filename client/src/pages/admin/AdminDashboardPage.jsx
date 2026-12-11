@@ -1,7 +1,9 @@
 import { collection, limit, orderBy, query } from 'firebase/firestore';
 import {
   Calendar,
+  CalendarPlus,
   Check,
+  Copy,
   ExternalLink,
   Globe,
   Lock,
@@ -59,6 +61,7 @@ import {
   fetchAdminCollection,
   fetchAdminInquiries,
   fetchAdminUsers,
+  generateBookingMeetApi,
   rebuildAdminSitemap,
   refundAdminOrder,
   saveAdminAvailability,
@@ -491,6 +494,8 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const [meetBusyId, setMeetBusyId] = useState('');
+
   const handleBookingStatus = async (bookingId, status) => {
     try {
       const token = await getToken();
@@ -499,6 +504,33 @@ export default function AdminDashboardPage() {
       toast.success(`Booking marked ${status}`);
     } catch (err) {
       toast.error(err.message);
+    }
+  };
+
+  const handleGenerateMeet = async (booking) => {
+    setMeetBusyId(booking.id);
+    try {
+      const token = await getToken();
+      const res = await generateBookingMeetApi(booking.id, '', token);
+      setBookings((prev) => prev.map((b) => (b.id === booking.id ? res.data : b)));
+      toast.success('Google Meet & Calendar event created!');
+    } catch (err) {
+      const manual = window.prompt(
+        `${err.message}\n\nPaste a Google Meet link manually (e.g. https://meet.google.com/xxx-xxxx-xxx) or Cancel:`,
+        ''
+      );
+      if (manual && manual.trim()) {
+        try {
+          const token = await getToken();
+          const res = await generateBookingMeetApi(booking.id, manual.trim(), token);
+          setBookings((prev) => prev.map((b) => (b.id === booking.id ? res.data : b)));
+          toast.success('Meet link attached & client notified!');
+        } catch (innerErr) {
+          toast.error(innerErr.message || 'Could not save Meet link.');
+        }
+      }
+    } finally {
+      setMeetBusyId('');
     }
   };
 
@@ -1086,7 +1118,9 @@ export default function AdminDashboardPage() {
               {filteredBookings.map((b) => {
                 const waPhone = (b.phone || '').replace(/\D/g, '');
                 const waHref = `https://wa.me/${waPhone.length === 10 ? `91${waPhone}` : waPhone}?text=${encodeURIComponent(
-                  `Hi ${b.name}, confirming your Loga ML consultation (${b.id}).`
+                  `Hi ${b.name}, confirming your Loga ML consultation (${b.id}) on ${formatIST(b.slotStart)}.${
+                    b.meetLink ? ` Join Google Meet: ${b.meetLink}` : ''
+                  }`
                 )}`;
                 const isNewLive = newBookingIds.has(b.id);
                 const statusClass =
@@ -1163,15 +1197,53 @@ export default function AdminDashboardPage() {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2 shrink-0">
-                        {b.meetLink && b.status === 'confirmed' && (
+                        {b.meetLink ? (
+                          <>
+                            <a
+                              href={b.meetLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="btn-gold min-h-[38px] px-3 text-xs gap-1.5"
+                            >
+                              <Video size={14} />
+                              <span>Join Meet</span>
+                            </a>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await navigator.clipboard.writeText(b.meetLink);
+                                toast.success('Meet link copied!');
+                              }}
+                              title={b.meetLink}
+                              className="btn-gold-outline min-h-[38px] px-2.5 text-xs gap-1"
+                            >
+                              <Copy size={13} />
+                              <span>Copy Meet</span>
+                            </button>
+                          </>
+                        ) : (
+                          b.status === 'confirmed' && (
+                            <button
+                              type="button"
+                              disabled={meetBusyId === b.id}
+                              onClick={() => handleGenerateMeet(b)}
+                              className="btn-gold min-h-[38px] px-3 text-xs gap-1.5 disabled:opacity-50"
+                            >
+                              <Video size={14} />
+                              <span>{meetBusyId === b.id ? 'Creating...' : 'Create / Add Meet'}</span>
+                            </button>
+                          )
+                        )}
+                        {b.calendarHtmlLink && (
                           <a
-                            href={b.meetLink}
+                            href={b.calendarHtmlLink}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="btn-gold min-h-[38px] px-3 text-xs gap-1.5"
+                            className="btn-gold-outline min-h-[38px] px-2.5 text-xs gap-1"
+                            title="Open event in Google Calendar"
                           >
-                            <Video size={14} />
-                            <span>Join Meet</span>
+                            <CalendarPlus size={14} />
+                            <span>Calendar</span>
                           </a>
                         )}
                         <a

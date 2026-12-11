@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { getWhatsAppUrl } from '../../config/site';
 import { useAuth } from '../../context/AuthContext';
+import { useDoc } from '../../hooks/useFirestore';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { fetchBooking } from '../../services/api';
 import { formatIST } from '../../utils/format';
@@ -20,6 +21,14 @@ export default function BookSuccessPage() {
   const { firebaseUser, loading: authLoading, getToken } = useAuth();
   const [booking, setBooking] = useState(state?.booking || null);
   const [loading, setLoading] = useState(!state?.booking);
+  const { data: liveBooking } = useDoc(firebaseUser && code ? `bookings/${code}` : null);
+
+  useEffect(() => {
+    if (liveBooking?.id) {
+      setBooking((prev) => ({ ...(prev || {}), ...liveBooking }));
+      setLoading(false);
+    }
+  }, [liveBooking]);
 
   useEffect(() => {
     if (booking || authLoading) return;
@@ -66,7 +75,9 @@ export default function BookSuccessPage() {
   const googleCalUrl = startIso
     ? `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(
         `Loga ML Consultation (${code})`
-      )}&dates=${startIso}/${endIso}&details=${encodeURIComponent(
+      )}&dates=${startIso}/${endIso}${
+        booking?.meetLink ? `&location=${encodeURIComponent(booking.meetLink)}` : ''
+      }&details=${encodeURIComponent(
         `Booking ID: ${code}${booking?.meetLink ? `\nGoogle Meet: ${booking.meetLink}` : ''}`
       )}`
     : '#';
@@ -146,22 +157,39 @@ export default function BookSuccessPage() {
                 <span className="text-slate-600">Project Type: </span>
                 <strong className="text-slate-900">{booking.websiteType}</strong>
               </p>
-              <p>
+              <div>
                 <span className="text-slate-600">Google Meet: </span>
                 {booking.meetLink ? (
-                  <a
-                    href={booking.meetLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 font-semibold text-blue-600 underline"
-                  >
-                    <Video size={15} />
-                    <span>Join Google Meet</span>
-                  </a>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                    <a
+                      href={booking.meetLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-btn bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+                    >
+                      <Video size={14} />
+                      <span>Join Google Meet</span>
+                    </a>
+                    <span className="text-xs font-mono text-slate-700 break-all">
+                      {booking.meetLink}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await navigator.clipboard.writeText(booking.meetLink);
+                        toast.success('Google Meet link copied!');
+                      }}
+                      className="rounded border border-blue-200 bg-white px-2 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-50"
+                    >
+                      Copy Link
+                    </button>
+                  </div>
                 ) : (
-                  <span className="text-slate-600">Link will be emailed shortly</span>
+                  <span className="text-slate-600">
+                    Link will appear here automatically once Admin generates / connects Google Calendar.
+                  </span>
                 )}
-              </p>
+              </div>
             </div>
           )}
 
@@ -188,7 +216,11 @@ export default function BookSuccessPage() {
               </>
             )}
             <a
-              href={getWhatsAppUrl(`Hi! I booked Loga ML consultation ${code}.`)}
+              href={getWhatsAppUrl(
+                `Hi! I booked Loga ML consultation ${code}.${
+                  booking?.meetLink ? ` Meet Link: ${booking.meetLink}` : ''
+                }`
+              )}
               target="_blank"
               rel="noopener noreferrer"
               className="btn-gold-outline min-h-[44px]"

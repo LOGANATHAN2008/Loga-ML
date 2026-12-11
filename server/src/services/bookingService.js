@@ -231,6 +231,7 @@ export async function createBooking({ payload, user }) {
     await db.doc(`bookings/${bookingId}`).update({
       meetLink: meetResult.meetLink,
       calendarEventId: meetResult.calendarEventId,
+      calendarHtmlLink: meetResult.calendarHtmlLink || null,
     });
   }
 
@@ -277,9 +278,10 @@ export async function createBooking({ payload, user }) {
     }),
     notifyAdmins({
       type: 'booking_created',
+      eventKey: 'newBooking',
       title: `New Consultation: ${bookingDoc.name}`,
       body: `${bookingId} on ${slotStartIstLabel}${
-        meetResult.meetLink ? '' : ' (Meet link needs manual generation)'
+        meetResult.meetLink ? ` • Meet: ${meetResult.meetLink}` : ' (Connect Google Calendar for auto Meet link)'
       }`,
       link: '/admin?tab=bookings',
     }),
@@ -288,7 +290,9 @@ export async function createBooking({ payload, user }) {
           userId: user.uid,
           type: 'booking_confirmed',
           title: `Consultation Confirmed (${bookingId})`,
-          body: `Scheduled for ${slotStartIstLabel}.`,
+          body: `Scheduled for ${slotStartIstLabel}.${
+            meetResult.meetLink ? ` Meet: ${meetResult.meetLink}` : ''
+          }`,
           link: '/dashboard/bookings',
         })
       : Promise.resolve(),
@@ -379,4 +383,72 @@ export async function cancelBooking({ bookingId, user, reason }) {
 
   const updated = await bookingRef.get();
   return serializeDoc(updated);
+}
+
+export async function attachOrGenerateMeetLink({ bookingId, customMeetLink = '' }) {
+  const bookingRef = db.doc(`bookings/${bookingId}`);
+  const snap = await bookingRef.get();
+  if (!snap.exists) {
+    throw new AppError('Booking not found.', 404, 'BOOKING_NOT_FOUND');
+  }
+  const booking = snap.data();
+  const cleanCustom = String(customMeetLink || '').trim();
+
+  let meetLink = cleanCustom;
+  let calendarEventId = booking.calendarEventId || null;
+  let calendarHtmlLink = booking.calendarHtmlLink || null;
+
+  if (!meetLink) {
+    const slotStartDate = booking.slotStart?.toDate ? booking.slotStart.toDate() : new Date(booking.slotStart);
+    const slotEndDate = booking.slotEnd?.toDate
+      ? booking.slotEnd.toDate()
+      : new Date(slotStartDate.getTime() + 30 * 60 * 1000);
+
+    const meetResult = await createConsultationMeetEvent({
+      bookingId,
+      customerName: booking.name,
+      customerEmail: booking.email,
+      websiteType: booking.websiteType,
+      description: booking.description,
+      slotStartIso: slotStartDate.toISOString(),
+      slotEndIso: slotEndDate.toISOString(),
+    });
+
+    if (meetResult.skipped) {
+      throw new AppError(
+        'Google Calendar OAuth credentials (GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN) are not configured on server. Configure them or paste a Google Meet link manually.',
+        400,
+        'GOOGLE_NOT_CONFIGURED'
+      );
+    }
+    if (!meetResult.meetLink) {
+      throw new AppError(
+        meetResult.error || 'Google Calendar did not return a Meet link.',
+        502,
+        'MEET_GENERATION_FAILED'
+      );
+    }
+    meetLink = meetResult.meetLink;
+    calendarEventId = meetResult.calendarEventId || calendarEventId;
+    calendarHtmlLink = meetResult.calendarHtmlLink || calendarHtmlLink;
+  }
+
+  await bookingRef.update({
+    meetLink,
+    calendarEventId,
+    calendarHtmlLink,
+  });
+
+  if (booking.userId) {
+    await notifyUser({
+      userId: booking.userId,
+      type: 'booking_meet_ready',
+      title: `Google Meet Ready (${bookingId})`,
+      body: `Join link: ${meetLink}`,
+      link: `/book/success/${bookingId}`,
+    }).catch(() => {});
+  }
+
+  const fresh = await bookingRef.get();
+  return serializeDoc(fresh);
 }

@@ -934,6 +934,14 @@ export function requestProjectRevisionApi(projectId, note, token) {
   });
 }
 
+export function generateBookingMeetApi(bookingId, meetLink, token) {
+  return request(`/admin/bookings/${encodeURIComponent(bookingId)}/meet`, {
+    method: 'POST',
+    token,
+    body: JSON.stringify({ meetLink: meetLink || '' }),
+  });
+}
+
 export function ensureOrderShareToken(orderCode, token) {
   return request(`/admin/orders/${encodeURIComponent(orderCode)}/share-token`, {
     method: 'POST',

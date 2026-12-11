@@ -114,6 +114,29 @@ export default function AdminIntegrationsPanel() {
           <StatusRow label="Vercel Deploy Hook (Sitemap)" configured={status?.deployHook?.configured} />
         </div>
       </div>
+
+      {!status?.googleCalendar?.configured && (
+        <div className="rounded-card border border-amber-200 bg-amber-50/70 p-6 shadow-card space-y-2.5 text-xs text-slate-700">
+          <h3 className="font-heading text-sm font-bold text-amber-950">
+            How to Enable Auto Google Meet + Auto Google Calendar Invites
+          </h3>
+          <ol className="list-decimal pl-5 space-y-1.5 leading-relaxed">
+            <li>
+              In Google Cloud Console, enable <strong>Google Calendar API</strong> and add{' '}
+              <code>https://developers.google.com/oauthplayground</code> as an Authorized Redirect URI on your Web OAuth Client ID (and add your Gmail under OAuth Consent Screen Test Users).
+            </li>
+            <li>
+              Open <strong>Google OAuth Playground</strong>, click Settings (gear icon) → check <em>Use your own OAuth credentials</em> → enter your Client ID &amp; Secret.
+            </li>
+            <li>
+              Authorize scope <code>https://www.googleapis.com/auth/calendar.events</code> → Exchange for tokens → copy <strong>Refresh Token</strong>.
+            </li>
+            <li>
+              Set <code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code>, and <code>GOOGLE_REFRESH_TOKEN</code> in Vercel Environment Variables and redeploy.
+            </li>
+          </ol>
+        </div>
+      )}
     </div>
   );
 }

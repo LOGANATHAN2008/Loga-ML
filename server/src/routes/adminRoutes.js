@@ -23,6 +23,7 @@ import {
   postAdminChatReply,
   postAdminInvoice,
   postAssignDeveloper,
+  postGenerateBookingMeet,
   postOrderRefund,
   postOrderReminder,
   postOrderShareToken,
@@ -215,6 +216,7 @@ router.delete('/inquiries/:id', MANAGER_OR_OWNER, deleteAdminDoc('contactMessage
 // Bookings & Availability
 router.get('/bookings', ANY_ADMIN, getAdminCollection('bookings', 'slotStart', 'desc'));
 router.patch('/bookings/:bookingId/status', ANY_ADMIN, validateBody(bookingStatusSchema), patchAdminBookingStatus);
+router.post('/bookings/:bookingId/meet', ANY_ADMIN, postGenerateBookingMeet);
 router.put('/settings/availability', MANAGER_OR_OWNER, validateBody(availabilitySchema), putAdminAvailability);
 
 // Reviews

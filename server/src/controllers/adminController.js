@@ -19,6 +19,7 @@ import {
   updateProjectStage,
 } from '../services/adminService.js';
 import { listAuditLogs, recordAuditLog } from '../services/auditService.js';
+import { attachOrGenerateMeetLink } from '../services/bookingService.js';
 import {
   buildCustomInvoicePdf,
   createAdminInvoice,
@@ -583,4 +584,20 @@ export const postRequestProjectRevision = asyncHandler(async (req, res) => {
   }
 
   res.status(201).json({ ok: true, data: { revisionsUsed: nextUsed } });
+});
+
+export const postGenerateBookingMeet = asyncHandler(async (req, res) => {
+  const updated = await attachOrGenerateMeetLink({
+    bookingId: req.params.bookingId,
+    customMeetLink: req.body?.meetLink || '',
+  });
+  await recordAuditLog({
+    actor: req.user,
+    action: 'booking.meet_attached',
+    target: 'bookings',
+    targetId: req.params.bookingId,
+    details: { meetLink: updated.meetLink },
+    ip: req.ip,
+  });
+  res.json({ ok: true, data: updated });
 });

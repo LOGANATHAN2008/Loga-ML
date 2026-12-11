@@ -1,5 +1,5 @@
 import { collection, limit, query, where } from 'firebase/firestore';
-import { Calendar, Video, XCircle } from 'lucide-react';
+import { Calendar, CalendarPlus, Copy, Video, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom';
@@ -99,6 +99,21 @@ export default function CustomerBookingsPage() {
                   {booking.websiteType}
                 </p>
                 <p className="text-xs text-slate-600 mt-1">{formatIST(booking.slotStart)}</p>
+                {booking.meetLink && (
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
+                    <span className="font-mono text-blue-700 break-all">{booking.meetLink}</span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await navigator.clipboard.writeText(booking.meetLink);
+                        toast.success('Meet link copied!');
+                      }}
+                      className="inline-flex items-center gap-1 rounded border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700"
+                    >
+                      <Copy size={11} /> Copy
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div className="flex flex-wrap gap-2.5">
@@ -111,6 +126,31 @@ export default function CustomerBookingsPage() {
                   >
                     <Video size={15} />
                     <span>Join Meet</span>
+                  </a>
+                )}
+                {booking.status === 'confirmed' && booking.slotStart && (
+                  <a
+                    href={`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(
+                      `Loga ML Consultation (${booking.id})`
+                    )}&dates=${new Date(booking.slotStart)
+                      .toISOString()
+                      .replace(/[-:]/g, '')
+                      .replace(/\.\d{3}Z$/, 'Z')}/${new Date(
+                      booking.slotEnd || new Date(booking.slotStart).getTime() + 30 * 60 * 1000
+                    )
+                      .toISOString()
+                      .replace(/[-:]/g, '')
+                      .replace(/\.\d{3}Z$/, 'Z')}${
+                      booking.meetLink ? `&location=${encodeURIComponent(booking.meetLink)}` : ''
+                    }&details=${encodeURIComponent(
+                      `Booking ID: ${booking.id}${booking.meetLink ? `\nGoogle Meet: ${booking.meetLink}` : ''}`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-gold-outline min-h-[42px] px-4 text-xs gap-1.5"
+                  >
+                    <CalendarPlus size={15} />
+                    <span>Add to Calendar</span>
                   </a>
                 )}
                 {booking.status === 'confirmed' && (
