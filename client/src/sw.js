@@ -152,6 +152,7 @@ registerRoute(
       /^\/sitemap/,
       /^\/robots\.txt$/,
       /^\/icons\//,
+      /^\/templates\//,
       /^\/videos\//,
     ],
   })

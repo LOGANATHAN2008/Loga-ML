@@ -16,7 +16,7 @@ export default defineConfig({
       includeAssets: ['favicon.svg', 'offline.html', 'icons/*.png'],
       injectManifest: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        globIgnores: ['**/videos/**', '**/manifest.json'],
+        globIgnores: ['**/videos/**', '**/templates/**', '**/manifest.json'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
       },
       manifest: {

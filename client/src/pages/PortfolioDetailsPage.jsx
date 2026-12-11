@@ -201,7 +201,7 @@ export default function PortfolioDetailsPage() {
                   className="btn-gold min-h-[44px] gap-2"
                 >
                   <ExternalLink size={16} aria-hidden="true" />
-                  <span>Open Live Site</span>
+                  <span>{project.templateId ? 'Open Live Template Demo' : 'Open Live Site'}</span>
                 </a>
               )}
               {project.githubUrl && (

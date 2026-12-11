@@ -37,6 +37,14 @@ export const PUBLIC_ROUTES = [
   },
   {
     group: 'Main',
+    label: 'Website Templates',
+    path: '/templates',
+    desc: 'Interactive ready-to-customize demo templates',
+    indexable: true,
+    lastmod: '2026-12-12',
+  },
+  {
+    group: 'Main',
     label: 'Testimonials',
     path: '/testimonials',
     desc: 'Customer reviews and ratings',

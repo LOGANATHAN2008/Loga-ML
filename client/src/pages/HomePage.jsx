@@ -326,10 +326,16 @@ export default function HomePage() {
             description="Real production builds delivered across assessment portals, learning platforms, and modern business sites."
             align="left"
             action={
-              <Link to="/portfolio" className="btn-gold-outline min-h-[44px] gap-2">
-                <span>All projects</span>
-                <ArrowRight size={16} aria-hidden="true" />
-              </Link>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Link to="/templates" className="btn-gold min-h-[44px] gap-2">
+                  <span>Live Templates</span>
+                  <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+                <Link to="/portfolio" className="btn-gold-outline min-h-[44px] gap-2">
+                  <span>All projects</span>
+                  <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+              </div>
             }
           />
 

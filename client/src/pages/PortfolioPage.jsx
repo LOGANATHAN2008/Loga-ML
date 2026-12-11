@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import FadeUp from '../components/ui/FadeUp';
 import ProjectModal from '../components/ui/ProjectModal';
 import SectionHeading from '../components/ui/SectionHeading';
-import { PORTFOLIO_CATEGORIES } from '../data/portfolio';
+import { PORTFOLIO_CATEGORIES, PORTFOLIO_PROJECTS } from '../data/portfolio';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { fetchPortfolio, getInitialPortfolio } from '../services/api';
 import { cldImg, cldSrcSet } from '../utils/cloudinary';
@@ -25,10 +25,25 @@ export default function PortfolioPage() {
     fetchPortfolio({ limit: 30 })
       .then((res) => {
         if (active && Array.isArray(res.data) && res.data.length > 0) {
+          const bySlug = new Map();
+          PORTFOLIO_PROJECTS.forEach((item) => {
+            if (item.isActive !== false && item.category === 'Templates') {
+              bySlug.set(item.slug || item.id, item);
+            }
+          });
+          res.data.forEach((item) => {
+            bySlug.set(item.slug || item.id, item);
+          });
+          PORTFOLIO_PROJECTS.forEach((item) => {
+            const key = item.slug || item.id;
+            if (item.isActive !== false && !bySlug.has(key)) {
+              bySlug.set(key, item);
+            }
+          });
           setProjects(
-            res.data.map((item) => ({
+            Array.from(bySlug.values()).map((item) => ({
               ...item,
-              tagline: item.category,
+              tagline: item.tagline || item.category,
               highlights: item.highlights || item.stack || [],
               accent: item.accent || 'from-blue-100 via-blue-50 to-white',
             }))
@@ -55,6 +70,22 @@ export default function PortfolioPage() {
           title="Crafted Web Apps, Portals & Storefronts"
           description="Explore production web platforms and architectures engineered by Loganathan M."
         />
+
+        {/* Interactive Templates Spotlight */}
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-card border border-blue-200 bg-gradient-to-r from-blue-50 via-white to-amber-50/70 px-5 py-4 shadow-sm">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-blue-700">
+              Live Template Studio
+            </p>
+            <p className="text-sm text-slate-700">
+              Want to preview full responsive demo sites in Desktop, Tablet &amp; Mobile views?
+            </p>
+          </div>
+          <Link to="/templates" className="btn-gold min-h-[42px] gap-2 text-xs">
+            <span>Open Template Gallery</span>
+            <ArrowUpRight size={15} aria-hidden="true" />
+          </Link>
+        </div>
 
         {/* Category Filter Buttons */}
         <div

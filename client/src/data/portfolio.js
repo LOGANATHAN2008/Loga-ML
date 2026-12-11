@@ -1,8 +1,30 @@
 import { SITE } from '../config/site';
 
-export const PORTFOLIO_CATEGORIES = ['All', 'Websites', 'Web Apps', 'E-commerce', 'Mobile'];
+export const PORTFOLIO_CATEGORIES = ['All', 'Templates', 'Websites', 'Web Apps', 'E-commerce', 'Mobile'];
 
 export const PORTFOLIO_PROJECTS = [
+  {
+    id: 'hotel-01',
+    slug: 'hotel-01',
+    templateId: 'hotel-01',
+    isActive: true,
+    title: 'Aurelia Grand Hotel & Spa',
+    category: 'Templates',
+    tagline: 'Luxury Dark Gold Hotel Template (hotel-01)',
+    description:
+      'Production-quality boutique hotel showcase featuring sticky navbar, heritage storytelling, amenities grid, filterable gallery lightbox, suite pricing packages, and concierge inquiry preview.',
+    stack: ['HTML5', 'CSS3', 'JavaScript', 'Luxury Dark Gold', 'Responsive'],
+    highlights: [
+      'Complete 10-section responsive hospitality website template (hotel-01)',
+      'Interactive category gallery filters and lightbox viewer',
+      'Package buttons automatically pre-fill the reservation inquiry form',
+    ],
+    imageUrl:
+      'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=85',
+    liveUrl: '/templates/hotel-01/index.html',
+    githubUrl: SITE.github,
+    accent: 'from-amber-100 via-yellow-50 to-white',
+  },
   {
     id: 'exampro-dsu',
     slug: 'exampro-dsu',

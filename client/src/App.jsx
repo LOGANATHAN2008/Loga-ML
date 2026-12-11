@@ -22,6 +22,7 @@ const PortfolioPage = lazy(() => import('./pages/PortfolioPage'));
 const ServiceDetailsPage = lazy(() => import('./pages/ServiceDetailsPage'));
 const ServicesPage = lazy(() => import('./pages/ServicesPage'));
 const SitemapPage = lazy(() => import('./pages/SitemapPage'));
+const TemplatesPage = lazy(() => import('./pages/TemplatesPage'));
 const TestimonialsPage = lazy(() => import('./pages/TestimonialsPage'));
 const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage'));
 const LoginPage = lazy(() => import('./pages/auth/LoginPage'));
@@ -45,6 +46,7 @@ const PUBLIC_PAGE_COMPONENTS = {
   '/': HomePage,
   '/about': AboutPage,
   '/portfolio': PortfolioPage,
+  '/templates': TemplatesPage,
   '/testimonials': TestimonialsPage,
   '/services': ServicesPage,
   '/packages': PackagesPage,

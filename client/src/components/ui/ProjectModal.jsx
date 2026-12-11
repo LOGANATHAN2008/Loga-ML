@@ -1,5 +1,6 @@
-import { CheckCircle2, ExternalLink, Github, X } from 'lucide-react';
+import { Calendar, CheckCircle2, ExternalLink, Github, X } from 'lucide-react';
 import { useEffect } from 'react';
+import { Link } from 'react-router-dom';
 
 export default function ProjectModal({ project, onClose }) {
   useEffect(() => {
@@ -84,12 +85,25 @@ export default function ProjectModal({ project, onClose }) {
               className="btn-gold min-h-[44px] gap-2"
             >
               <ExternalLink size={16} aria-hidden="true" />
-              <span>View Live Project</span>
+              <span>{project.templateId ? 'Open Live Template Demo' : 'View Live Project'}</span>
             </a>
           ) : (
             <span className="inline-flex min-h-[44px] items-center rounded-btn border border-blue-200 bg-blue-50 px-4 text-xs font-medium text-slate-600">
               Private Client Architecture
             </span>
+          )}
+
+          {project.templateId && (
+            <Link
+              to={`/book?websiteType=Website%20Development&template=${encodeURIComponent(
+                project.templateId
+              )}`}
+              onClick={onClose}
+              className="btn-gold-outline min-h-[44px] gap-2"
+            >
+              <Calendar size={16} aria-hidden="true" />
+              <span>Order This Template</span>
+            </Link>
           )}
 
           {project.githubUrl && (

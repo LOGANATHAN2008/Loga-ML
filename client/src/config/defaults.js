@@ -360,10 +360,11 @@ export const CLIENT_SETTINGS_DEFAULTS = {
         {
           label: 'Portfolio',
           to: '/portfolio',
-          matchPrefixes: ['/portfolio', '/testimonials'],
+          matchPrefixes: ['/portfolio', '/templates', '/testimonials'],
           external: false,
           newTab: false,
           children: [
+            { label: 'Website Templates', desc: 'Interactive live demo sites (Hotel & more)', to: '/templates' },
             { label: 'Live Case Studies', desc: 'ExamPro DSU, LinguaFlow & more', to: '/portfolio' },
             {
               label: 'Client Testimonials',
@@ -396,6 +397,7 @@ export const CLIENT_SETTINGS_DEFAULTS = {
           links: [
             { label: 'Services', to: '/services' },
             { label: 'Packages', to: '/packages' },
+            { label: 'Website Templates', to: '/templates' },
             { label: 'Portfolio', to: '/portfolio' },
             { label: 'Testimonials', to: '/testimonials' },
             { label: 'About', to: '/about' },

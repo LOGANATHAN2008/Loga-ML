@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import SectionHeading from '../../components/ui/SectionHeading';
 import { SITE } from '../../config/site';
+import { WEBSITE_TEMPLATES } from '../../data/templates';
 import { useAuth } from '../../context/AuthContext';
 import { useDoc } from '../../hooks/useFirestore';
 import { usePageMeta } from '../../hooks/usePageMeta';
@@ -140,7 +141,24 @@ function reducer(state, action) {
 }
 
 function getInitialBookingState(draft) {
-  if (!draft) return initialState;
+  if (!draft) {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const tplId = params.get('template')?.trim();
+      const matchedTpl = tplId
+        ? WEBSITE_TEMPLATES.find((t) => t.templateId === tplId || t.id === tplId)
+        : null;
+      if (matchedTpl) {
+        return {
+          ...initialState,
+          websiteType: params.get('websiteType')?.trim() || initialState.websiteType,
+          description: `Interested in customizing the ${matchedTpl.title} (${matchedTpl.templateId}) template for my business.`,
+          referenceUrl: `${window.location.origin}${matchedTpl.demoUrl}`,
+        };
+      }
+    }
+    return initialState;
+  }
   return {
     ...initialState,
     step: draft.selectedDate ? 3 : initialState.step,

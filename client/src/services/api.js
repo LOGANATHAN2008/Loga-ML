@@ -250,8 +250,17 @@ export function getInitialFaqs(limit = 50) {
 
 export function getInitialPortfolio(limit = 30) {
   const cached = getCacheEntry('portfolio')?.data;
-  const list = Array.isArray(cached) && cached.length > 0 ? cached : DEFAULT_PORTFOLIO;
-  return list.slice(0, limit);
+  if (Array.isArray(cached) && cached.length > 0) {
+    const bySlug = new Map(cached.map((item) => [item.slug || item.id, item]));
+    DEFAULT_PORTFOLIO.forEach((item) => {
+      const key = item.slug || item.id;
+      if (item.isActive !== false && !bySlug.has(key)) {
+        bySlug.set(key, item);
+      }
+    });
+    return Array.from(bySlug.values()).slice(0, limit);
+  }
+  return DEFAULT_PORTFOLIO.slice(0, limit);
 }
 
 export function getInitialReviews() {
@@ -318,6 +327,10 @@ export async function fetchServiceBySlug(slug) {
       // ignore Firestore fallback failure
     }
     if (cachedItem) return { ok: true, data: cachedItem };
+    const defaultFallback = DEFAULT_PORTFOLIO.find(
+      (p) => (p.slug || p.id) === slug && p.isActive !== false
+    );
+    if (defaultFallback) return { ok: true, data: defaultFallback };
     throw err;
   }
 }
@@ -358,6 +371,10 @@ export async function fetchPackageBySlug(slug) {
       // ignore Firestore fallback failure
     }
     if (cachedItem) return { ok: true, data: cachedItem };
+    const defaultFallback = DEFAULT_PORTFOLIO.find(
+      (p) => (p.slug || p.id) === slug && p.isActive !== false
+    );
+    if (defaultFallback) return { ok: true, data: defaultFallback };
     throw err;
   }
 }
@@ -419,6 +436,10 @@ export async function fetchPortfolioBySlug(slug) {
       // ignore
     }
     if (cachedItem) return { ok: true, data: cachedItem };
+    const defaultFallback = DEFAULT_PORTFOLIO.find(
+      (p) => (p.slug || p.id) === slug && p.isActive !== false
+    );
+    if (defaultFallback) return { ok: true, data: defaultFallback };
     throw err;
   }
 }
