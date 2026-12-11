@@ -313,14 +313,14 @@ export default function AdminShell({
                     if (isMobile) setMobileOpen(false);
                   }}
                   title={collapsed && !isMobile ? item.label : undefined}
-                  className={`flex min-h-[42px] w-full items-center justify-between gap-2 rounded-btn px-3 text-xs font-medium transition-colors ${
+                  className={`flex min-h-[42px] w-full items-center justify-between gap-2 rounded-btn px-3 text-xs font-medium transition-all ${
                     active
-                      ? 'bg-blue-600 text-white font-semibold shadow-sm'
-                      : 'text-slate-700 hover:bg-blue-50 hover:text-blue-700'
+                      ? 'bg-gradient-to-r from-blue-700 via-blue-600 to-blue-700 text-white font-semibold border border-amber-300/70 shadow-[0_6px_16px_rgba(29,78,216,0.2)]'
+                      : 'text-slate-700 hover:bg-amber-50/60 hover:text-blue-700'
                   }`}
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
-                    <Icon size={16} className="shrink-0" />
+                    <Icon size={16} className={`shrink-0 ${active ? 'text-amber-300' : 'text-blue-600/80'}`} />
                     {(!collapsed || isMobile) && <span className="truncate">{item.label}</span>}
                   </span>
 
@@ -367,14 +367,14 @@ export default function AdminShell({
   );
 
   return (
-    <div data-admin-shell="true" className="min-h-screen w-full overflow-x-clip bg-slate-50 text-slate-900 flex">
+    <div data-admin-shell="true" className="min-h-screen w-full overflow-x-clip bg-white text-slate-900 flex">
       {/* Desktop Sidebar */}
       <aside
-        className={`hidden md:flex flex-col border-r border-blue-100 bg-white transition-all duration-200 ${
+        className={`hidden md:flex flex-col border-r border-amber-200/70 bg-white/95 backdrop-blur-sm transition-all duration-200 ${
           collapsed ? 'w-20' : 'w-64'
         }`}
       >
-        <div className="flex h-16 items-center justify-between border-b border-blue-100 px-3.5">
+        <div className="flex h-16 items-center justify-between border-b border-amber-200/60 bg-gradient-to-r from-white via-blue-50/30 to-amber-50/30 px-3.5">
           {!collapsed ? (
             <Link to="/" aria-label="Home">
               <BrandLogo size="sm" subtitle="ADMIN STUDIO" />
@@ -430,19 +430,19 @@ export default function AdminShell({
             className="fixed inset-0 bg-slate-950/55 backdrop-blur-sm"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative z-10 flex w-[85vw] max-w-xs flex-col bg-white rounded-r-3xl shadow-2xl overflow-hidden border-r border-blue-200">
-            {/* Mobile Drawer Brand + Admin Profile Card */}
-            <div className="bg-gradient-to-br from-blue-700 via-blue-600 to-blue-700 p-4 text-white">
+          <aside className="relative z-10 flex w-[85vw] max-w-xs flex-col bg-white rounded-r-3xl shadow-2xl overflow-hidden border-r border-amber-300/60">
+            {/* Mobile Drawer Brand + Admin Profile Card (White + Royal Blue + Gold) */}
+            <div className="bg-gradient-to-br from-[#0B1B3F] via-[#1E3A8A] to-[#2563EB] border-b border-amber-300/45 p-4 text-white">
               <div className="flex items-center justify-between gap-2 mb-4">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 backdrop-blur-sm border border-white/20">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 backdrop-blur-sm border border-amber-300/50 shadow-sm">
                     <BrandMark className="h-6 w-6" />
                   </div>
                   <div>
-                    <p className="font-heading text-sm font-bold leading-tight">
+                    <p className="font-heading text-sm font-bold leading-tight text-white">
                       {site?.brand || 'Loga ML'}
                     </p>
-                    <p className="text-[10px] font-semibold uppercase tracking-widest text-blue-100">
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-amber-300">
                       Admin Studio
                     </p>
                   </div>
@@ -451,23 +451,23 @@ export default function AdminShell({
                   type="button"
                   onClick={() => setMobileOpen(false)}
                   aria-label="Close sidebar"
-                  className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 text-white hover:bg-white/25"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 border border-amber-200/35 text-white hover:bg-white/25"
                 >
                   <X size={18} />
                 </button>
               </div>
 
-              <div className="flex items-center justify-between gap-2 rounded-2xl bg-white/10 p-2.5 border border-white/15">
+              <div className="flex items-center justify-between gap-2 rounded-2xl bg-white/10 p-2.5 border border-amber-300/35 backdrop-blur-sm">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <UserAvatar
                     profile={profile}
                     firebaseUser={firebaseUser}
                     size={36}
-                    className="h-9 w-9 shrink-0 ring-2 ring-white/40"
+                    className="h-9 w-9 shrink-0 ring-2 ring-amber-300/80"
                   />
                   <div className="min-w-0">
                     <p className="truncate text-xs font-bold text-white">{displayName}</p>
-                    <span className="inline-block rounded-full bg-white/20 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
+                    <span className="inline-block rounded-full border border-amber-300/60 bg-amber-400/20 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-200">
                       {effectiveAdminRole}
                     </span>
                   </div>
@@ -476,7 +476,7 @@ export default function AdminShell({
                   href="/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-white px-2.5 py-1.5 text-[11px] font-bold text-blue-700 shadow-sm"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-amber-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-blue-700 shadow-sm"
                 >
                   <ExternalLink size={12} />
                   <span>Site</span>
@@ -509,16 +509,16 @@ export default function AdminShell({
                 type="button"
                 onClick={() => setMobileOpen(true)}
                 aria-label="Open admin menu"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-200 bg-blue-50/70 text-blue-700 active:scale-95 md:hidden"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-300/70 bg-gradient-to-br from-white to-amber-50/70 text-blue-700 shadow-sm active:scale-95 md:hidden"
               >
                 <Menu size={18} />
               </button>
 
               <div className="min-w-0">
-                <div className="flex items-center gap-1 text-[10px] sm:text-[11px] text-slate-500">
+                <div className="flex items-center gap-1 text-[10px] sm:text-[11px] text-amber-700 font-semibold">
                   <span>{currentMeta.group}</span>
-                  <ChevronRight size={11} className="hidden sm:inline" />
-                  <span className="hidden sm:inline font-semibold text-blue-700">
+                  <ChevronRight size={11} className="hidden sm:inline text-amber-500" />
+                  <span className="hidden sm:inline font-bold text-blue-700">
                     {currentMeta.label}
                   </span>
                 </div>
@@ -566,19 +566,19 @@ export default function AdminShell({
 
               <Link
                 to="/dashboard/profile"
-                className="flex items-center gap-2.5 rounded-full border border-blue-200 bg-white p-0.5 sm:py-1 sm:pl-1 sm:pr-3 text-xs hover:border-blue-400"
+                className="flex items-center gap-2.5 rounded-full border border-amber-300/75 bg-white p-0.5 sm:py-1 sm:pl-1 sm:pr-3 text-xs shadow-sm hover:border-amber-400"
               >
                 <UserAvatar
                   profile={profile}
                   firebaseUser={firebaseUser}
                   size={32}
-                  className="h-8 w-8"
+                  className="h-8 w-8 ring-2 ring-amber-300/70"
                 />
                 <span className="hidden lg:flex flex-col leading-tight text-left">
                   <span className="font-semibold text-slate-900 truncate max-w-[140px]">
                     {displayName}
                   </span>
-                  <span className="text-[10px] font-bold uppercase text-blue-600">
+                  <span className="text-[10px] font-bold uppercase text-amber-600">
                     {effectiveAdminRole}
                   </span>
                 </span>
@@ -587,7 +587,7 @@ export default function AdminShell({
           </div>
 
           {/* Mobile Horizontal Quick-Tab Strip */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar border-t border-white/50 bg-white/20 px-3.5 py-2 md:hidden">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar border-t border-amber-200/50 bg-gradient-to-r from-white/50 via-blue-50/35 to-amber-50/35 px-3.5 py-2 md:hidden">
             {quickNavItems.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
@@ -604,11 +604,11 @@ export default function AdminShell({
                   onClick={() => onSelectTab(item.id)}
                   className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition-all active:scale-95 ${
                     active
-                      ? 'bg-blue-600 text-white shadow-[0_4px_12px_rgba(37,99,235,0.28)]'
-                      : 'border border-white/75 bg-white/55 text-slate-700 backdrop-blur-md'
+                      ? 'bg-gradient-to-r from-blue-700 to-blue-600 text-white border border-amber-300/80 shadow-[0_4px_12px_rgba(29,78,216,0.26)]'
+                      : 'border border-amber-200/70 bg-white/80 text-slate-700 backdrop-blur-md hover:border-amber-300'
                   }`}
                 >
-                  <Icon size={13} className="shrink-0" />
+                  <Icon size={13} className={`shrink-0 ${active ? 'text-amber-300' : 'text-blue-600'}`} />
                   <span>{item.label}</span>
                   {badgeCount && (
                     <span
@@ -635,10 +635,10 @@ export default function AdminShell({
         aria-label="Mobile quick navigation"
         className="fixed inset-x-3 bottom-[max(0.65rem,env(safe-area-inset-bottom))] z-40 rounded-[28px] ios-liquid-dock p-1.5 md:hidden"
       >
-        {/* Specular top rim glint */}
+        {/* Specular top rim glint (White + Gold) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-7 top-0 h-px bg-gradient-to-r from-transparent via-white to-transparent opacity-95"
+          className="pointer-events-none absolute inset-x-7 top-0 h-px bg-gradient-to-r from-transparent via-amber-200 to-transparent opacity-95"
         />
 
         <div className="relative grid grid-cols-5 items-center">

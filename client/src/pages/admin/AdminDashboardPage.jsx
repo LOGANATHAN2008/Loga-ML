@@ -755,11 +755,11 @@ export default function AdminDashboardPage() {
       ) : (
         <>
           {!activeTab.startsWith('settings_') && activeTab !== 'audit_logs' && (
-            <div className="mb-3.5 sm:mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-blue-100 bg-white px-3 py-2 sm:px-3.5 sm:py-2.5 shadow-sm">
+            <div className="mb-3.5 sm:mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200/80 bg-white px-3 py-2 sm:px-3.5 sm:py-2.5 shadow-sm">
               <div className="flex items-center gap-1.5 sm:gap-2 text-xs text-slate-600">
-                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="hidden sm:inline">Tier:</span>
-                <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] sm:text-[11px] font-bold uppercase text-blue-700 border border-blue-200">
+                <span className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
+                <span className="hidden sm:inline font-medium text-slate-500">Tier:</span>
+                <span className="rounded-full bg-gradient-to-r from-amber-50 to-yellow-50 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-bold uppercase text-amber-800 border border-amber-300">
                   {effectiveAdminRole}
                 </span>
               </div>
@@ -796,12 +796,12 @@ export default function AdminDashboardPage() {
             <>
               {/* Mobile-First Hero Revenue + KPI Grid */}
               <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
-                <div className="col-span-2 lg:col-span-1 rounded-2xl bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-700 p-4 sm:p-5 text-white shadow-lg shadow-blue-600/20">
+                <div className="col-span-2 lg:col-span-1 rounded-2xl border border-amber-300/60 bg-gradient-to-br from-[#0B1B3F] via-[#1E3A8A] to-[#2563EB] p-4 sm:p-5 text-white shadow-[0_16px_38px_rgba(30,58,138,0.26)]">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-100">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
                       Total Revenue
                     </span>
-                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/15">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-amber-300/50 bg-amber-400/20 text-amber-300">
                       <IndianRupee size={15} />
                     </span>
                   </div>
@@ -809,7 +809,7 @@ export default function AdminDashboardPage() {
                     {formatINR(analytics.kpis.totalRevenuePaise)}
                   </p>
                   <p className="mt-1 text-[11px] text-blue-100">
-                    This month: <strong className="text-white">{formatINR(analytics.kpis.monthRevenuePaise)}</strong>
+                    This month: <strong className="text-amber-300">{formatINR(analytics.kpis.monthRevenuePaise)}</strong>
                   </p>
                 </div>
 
@@ -859,10 +859,10 @@ export default function AdminDashboardPage() {
               {/* Mobile Quick Launch Grid */}
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 md:hidden">
                 {[
-                  { tab: 'bookings', label: 'Manage Bookings', sub: `${bookings.length} slots`, icon: Calendar },
-                  { tab: 'invoices', label: 'Create Invoice', sub: 'PDF & WhatsApp', icon: FileText },
-                  { tab: 'payments', label: 'Razorpay Logs', sub: 'Track & refund', icon: Wallet },
-                  { tab: 'projects', label: 'Active Projects', sub: `${projects.length} builds`, icon: FolderKanban },
+                  { tab: 'bookings', label: 'Manage Bookings', sub: `${bookings.length} slots`, icon: Calendar, tone: 'bg-blue-50 text-blue-700 border-blue-200' },
+                  { tab: 'invoices', label: 'Create Invoice', sub: 'PDF & WhatsApp', icon: FileText, tone: 'bg-amber-50 text-amber-700 border-amber-200' },
+                  { tab: 'payments', label: 'Razorpay Logs', sub: 'Track & refund', icon: Wallet, tone: 'bg-blue-50 text-blue-700 border-blue-200' },
+                  { tab: 'projects', label: 'Active Projects', sub: `${projects.length} builds`, icon: FolderKanban, tone: 'bg-amber-50 text-amber-700 border-amber-200' },
                 ].map((act) => {
                   const Icon = act.icon;
                   return (
@@ -870,9 +870,9 @@ export default function AdminDashboardPage() {
                       key={act.tab}
                       type="button"
                       onClick={() => selectTab(act.tab)}
-                      className="flex items-center gap-2.5 rounded-2xl border border-blue-200/80 bg-white p-3 text-left shadow-sm active:scale-[0.98]"
+                      className="flex items-center gap-2.5 rounded-2xl border border-amber-200/75 bg-white p-3 text-left shadow-sm active:scale-[0.98]"
                     >
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${act.tone}`}>
                         <Icon size={16} />
                       </span>
                       <div className="min-w-0">
