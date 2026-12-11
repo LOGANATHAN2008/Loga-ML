@@ -12,7 +12,7 @@ import ServiceIcon from '../components/ui/ServiceIcon';
 import TestimonialsCarousel from '../components/ui/TestimonialsCarousel';
 import { db } from '../config/firebase';
 import { SITE } from '../config/site';
-import { useActiveFestival } from '../context/SettingsContext';
+import { useActiveFestival, useSettings } from '../context/SettingsContext';
 import { PORTFOLIO_PROJECTS } from '../data/portfolio';
 import { PROCESS_STEPS, WHY_CHOOSE_ME } from '../data/siteContent';
 import { usePageMeta } from '../hooks/usePageMeta';
@@ -45,6 +45,8 @@ export default function HomePage() {
   });
   const [selectedProject, setSelectedProject] = useState(null);
   const activeFestival = useActiveFestival();
+  const siteSettings = useSettings('site');
+  const showcaseVideoUrl = siteSettings?.showcaseVideoUrl || '/videos/loga-ml-showcase.mp4';
 
   useEffect(() => {
     let active = true;
@@ -432,6 +434,37 @@ export default function HomePage() {
               </Link>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* 10. Brand Showcase Video (Last Section on Home Page) */}
+      <section className="section-luxury bg-white pt-2 pb-14 md:pb-20">
+        <div className="container-luxury max-w-4xl">
+          <SectionHeading
+            eyebrow="Studio Intro"
+            title={`${siteSettings?.brand || SITE.brand} in Motion`}
+            description={`Crafted web engineering & digital brand identity by ${siteSettings?.owner || SITE.owner}.`}
+          />
+
+          <FadeUp>
+            <div className="rounded-3xl border border-blue-200 bg-white p-2 sm:p-3 shadow-card overflow-hidden">
+              <div className="aspect-video w-full overflow-hidden rounded-2xl bg-white">
+                <video
+                  src={showcaseVideoUrl}
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  controls
+                  preload="metadata"
+                  aria-label="Loganathanm.in Web Developer showcase video"
+                  className="h-full w-full object-cover"
+                >
+                  Your browser does not support embedded video playback.
+                </video>
+              </div>
+            </div>
+          </FadeUp>
         </div>
       </section>
 

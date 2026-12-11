@@ -10,7 +10,7 @@
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/index.js" },
     {
-      "source": "/((?!sitemap\\.xml|sitemap-index\\.xml|sitemap-[0-9]+\\.xml|robots\\.txt|manifest\\.json|favicon\\.svg|assets/).*)",
+      "source": "/((?!sitemap\\.xml|sitemap-index\\.xml|sitemap-[0-9]+\\.xml|robots\\.txt|manifest\\.json|favicon\\.svg|assets/|videos/).*)",
       "destination": "/index.html"
     }
   ],
