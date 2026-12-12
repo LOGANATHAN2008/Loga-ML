@@ -41,7 +41,6 @@ import { usePageMeta } from '../../hooks/usePageMeta';
 import { isMaintenanceActive } from '../../utils/maintenance';
 import BrandLogo, { BrandMark } from '../ui/BrandLogo';
 import NotificationBell from '../ui/NotificationBell';
-import SwipeablePager from '../ui/SwipeablePager';
 import UserAvatar from '../ui/UserAvatar';
 
 export const ADMIN_NAV_GROUPS = [
@@ -162,15 +161,11 @@ export default function AdminShell({
     return [...ordered, ...rest];
   }, [visibleGroups]);
 
-  const currentQuickIndex = useMemo(() => {
-    const idx = quickNavItems.findIndex((item) => item.id === activeTab);
-    return idx >= 0 ? idx : 0;
-  }, [quickNavItems, activeTab]);
-
   const quickTabRefs = useRef({});
   const dockGridRef = useRef(null);
   const dockPillRef = useRef(null);
   const dockDragRef = useRef({ active: false, dragging: false, startX: 0, pointerId: null, slot: 0 });
+  const dockJustDraggedRef = useRef(false);
   const [dockDragSlot, setDockDragSlot] = useState(null);
 
   useEffect(() => {
@@ -353,6 +348,10 @@ export default function AdminShell({
       }
 
       if (wasDragging) {
+        dockJustDraggedRef.current = true;
+        window.setTimeout(() => {
+          dockJustDraggedRef.current = false;
+        }, 120);
         if (chosenSlot === 4) {
           setMobileOpen(true);
         } else {
@@ -713,26 +712,7 @@ export default function AdminShell({
         </header>
 
         <main className="flex-1 min-w-0 w-full px-3.5 py-3.5 pb-28 sm:p-6 lg:p-8 md:pb-8 max-w-7xl mx-auto">
-          <SwipeablePager
-            items={quickNavItems}
-            currentIndex={currentQuickIndex}
-            onSelectIndex={(idx) => {
-              const nextItem = quickNavItems[idx];
-              if (nextItem) onSelectTab(nextItem.id);
-            }}
-            onDragProgress={(progress) => {
-              if (dockPillRef.current && !dockDragRef.current.dragging) {
-                dockPillRef.current.style.transition =
-                  progress === 0 ? 'transform 320ms cubic-bezier(0.22,1,0.36,1)' : 'none';
-                dockPillRef.current.style.transform = `translateX(${
-                  (dockActiveIndex + progress * 0.42) * 100
-                }%)`;
-              }
-            }}
-            disabled={mobileOpen || searchOpen || shortcutsOpen}
-          >
-            {children}
-          </SwipeablePager>
+          {children}
         </main>
       </div>
 
@@ -749,6 +729,7 @@ export default function AdminShell({
 
         <div
           ref={dockGridRef}
+          onDragStart={(e) => e.preventDefault()}
           onPointerDown={(e) => {
             if (e.pointerType === 'mouse' && e.button !== 0) return;
             dockDragRef.current = {
@@ -759,7 +740,7 @@ export default function AdminShell({
               slot: dockActiveIndex,
             };
           }}
-          className="relative grid grid-cols-5 items-center"
+          className="relative grid grid-cols-5 items-center cursor-grab active:cursor-grabbing"
         >
           {/* Sliding / Draggable liquid glass capsule indicator */}
           <div
@@ -792,7 +773,12 @@ export default function AdminShell({
               <button
                 key={dock.id}
                 type="button"
-                onClick={() => {
+                draggable={false}
+                onClick={(e) => {
+                  if (dockJustDraggedRef.current) {
+                    e.preventDefault();
+                    return;
+                  }
                   setMobileOpen(false);
                   onSelectTab(dock.id);
                 }}
@@ -817,7 +803,14 @@ export default function AdminShell({
 
           <button
             type="button"
-            onClick={() => setMobileOpen(true)}
+            draggable={false}
+            onClick={(e) => {
+              if (dockJustDraggedRef.current) {
+                e.preventDefault();
+                return;
+              }
+              setMobileOpen(true);
+            }}
             className={`relative z-10 flex flex-col items-center justify-center gap-0.5 rounded-[22px] py-2 text-[10px] transition-all duration-200 active:scale-95 ${
               (dockDragSlot !== null ? dockDragSlot === 4 : dockActiveIndex === 4)
                 ? 'text-blue-600 font-bold'

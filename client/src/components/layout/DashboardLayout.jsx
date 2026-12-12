@@ -31,18 +31,7 @@ import { isMaintenanceActive } from '../../utils/maintenance';
 import BrandLogo, { BrandMark } from '../ui/BrandLogo';
 import MaintenanceScreen from './MaintenanceScreen';
 import NotificationBell from '../ui/NotificationBell';
-import SwipeablePager from '../ui/SwipeablePager';
 import UserAvatar from '../ui/UserAvatar';
-
-const CUSTOMER_SWIPE_NAV = [
-  { label: 'Overview', to: '/dashboard', icon: LayoutDashboard, end: true },
-  { label: 'Projects', to: '/dashboard/projects', icon: FolderKanban },
-  { label: 'Inbox & Chat', to: '/dashboard/inbox', icon: MessageSquare },
-  { label: 'Bookings', to: '/dashboard/bookings', icon: Calendar },
-  { label: 'Orders', to: '/dashboard/orders', icon: Package },
-  { label: 'Payments', to: '/dashboard/payments', icon: CreditCard },
-  { label: 'Profile', to: '/dashboard/profile', icon: User },
-];
 
 const buildCustomerGroups = (whatsappHref) => [
   {
@@ -167,8 +156,7 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
   const whatsappHref = useMemo(
     () =>
       getWhatsAppUrl(
-        `Hi ${site?.owner || SITE.owner}, I am ${
-          profile?.name || firebaseUser?.displayName || 'a client'
+        `Hi ${site?.owner || SITE.owner}, I am ${profile?.name || firebaseUser?.displayName || 'a client'
         } reaching out from my ${site?.brand || SITE.brand} portal.`
       ),
     [firebaseUser?.displayName, profile?.name, site?.brand, site?.owner]
@@ -197,29 +185,6 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
     }
     return customerGroups;
   }, [navItems, role, whatsappHref]);
-
-  const swipeItems = useMemo(() => {
-    if (navItems) return navItems;
-    if (role === 'admin') {
-      return [
-        { label: 'Overview', to: '/dashboard', icon: LayoutDashboard, end: true },
-        { label: 'Projects', to: '/dashboard/projects', icon: FolderKanban },
-        { label: 'Inbox & Chat', to: '/dashboard/inbox', icon: MessageSquare },
-        { label: 'Bookings', to: '/dashboard/bookings', icon: Calendar },
-        { label: 'Orders', to: '/dashboard/orders', icon: Package },
-        { label: 'Payments', to: '/dashboard/payments', icon: CreditCard },
-        { label: 'Profile', to: '/dashboard/profile', icon: User },
-        { label: 'Admin', to: '/admin', icon: Shield, end: true },
-      ];
-    }
-    if (role === 'developer') {
-      return [
-        { label: 'Workspace', to: '/developer', icon: FolderKanban, end: true },
-        { label: 'Profile', to: '/dashboard/profile', icon: User },
-      ];
-    }
-    return CUSTOMER_SWIPE_NAV;
-  }, [navItems, role]);
 
   const dockItems = useMemo(() => {
     if (navItems) return navItems.slice(0, 5);
@@ -250,10 +215,6 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
   const displayName =
     profile?.name || firebaseUser?.displayName || firebaseUser?.email?.split('@')[0] || 'Account';
 
-  const currentNavIndex = Math.max(
-    0,
-    swipeItems.findIndex((it) => (it.end ? pathname === it.to : pathname.startsWith(it.to)))
-  );
   const dockCount = Math.max(1, dockItems.length);
   const dockActiveIdx = Math.max(
     0,
@@ -262,6 +223,7 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
   const dashDockGridRef = useRef(null);
   const dashDockPillRef = useRef(null);
   const dashDockDragRef = useRef({ active: false, dragging: false, startX: 0, pointerId: null, slot: 0 });
+  const dashDockJustDraggedRef = useRef(false);
   const [dashDockDragSlot, setDashDockDragSlot] = useState(null);
 
   useEffect(() => {
@@ -306,6 +268,10 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
       }
 
       if (wasDragging && dockItems[chosenSlot]) {
+        dashDockJustDraggedRef.current = true;
+        window.setTimeout(() => {
+          dashDockJustDraggedRef.current = false;
+        }, 120);
         navigate(dockItems[chosenSlot].to);
       }
     };
@@ -360,11 +326,10 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
             {grp.items.map((item) => {
               const Icon = item.icon;
               const active = isSidebarItemActive(item);
-              const itemClass = `flex min-h-[42px] w-full items-center justify-between gap-2 rounded-xl px-3 text-xs font-medium transition-all ${
-                active
+              const itemClass = `flex min-h-[42px] w-full items-center justify-between gap-2 rounded-xl px-3 text-xs font-medium transition-all ${active
                   ? 'bg-gradient-to-r from-blue-600 to-blue-700 text-white font-semibold shadow-[0_6px_16px_rgba(37,99,235,0.22)]'
                   : 'text-slate-600 hover:bg-blue-50/85 hover:text-blue-700'
-              }`;
+                }`;
 
               const inner = (
                 <>
@@ -377,13 +342,12 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
                   </span>
                   {(!collapsed || isMobile) && item.badge && (
                     <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                        active
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${active
                           ? 'bg-white/20 text-white'
                           : item.badge === 'Live'
                             ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                             : 'bg-blue-50 text-blue-700 border border-blue-100'
-                      }`}
+                        }`}
                     >
                       {item.badge}
                     </span>
@@ -436,9 +400,8 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
     <div data-client-shell="true" className="min-h-screen w-full overflow-x-clip bg-white text-slate-900 flex">
       {/* Desktop Sidebar */}
       <aside
-        className={`hidden md:flex md:sticky md:top-0 md:h-screen shrink-0 flex-col border-r border-blue-100/90 bg-white/95 backdrop-blur-sm transition-all duration-200 ${
-          collapsed ? 'w-20' : 'w-64'
-        }`}
+        className={`hidden md:flex md:sticky md:top-0 md:h-screen shrink-0 flex-col border-r border-blue-100/90 bg-white/95 backdrop-blur-sm transition-all duration-200 ${collapsed ? 'w-20' : 'w-64'
+          }`}
       >
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-blue-100/80 bg-gradient-to-r from-white via-blue-50/40 to-white px-4">
           {!collapsed ? (
@@ -519,26 +482,7 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
         </header>
 
         <main className="flex-1 min-w-0 overflow-x-clip p-3.5 pb-28 sm:p-6 lg:p-8 md:pb-8 max-w-6xl w-full mx-auto">
-          <SwipeablePager
-            items={swipeItems}
-            currentIndex={currentNavIndex}
-            onSelectIndex={(idx) => {
-              const target = swipeItems[idx];
-              if (target?.to) navigate(target.to);
-            }}
-            onDragProgress={(progress) => {
-              if (dashDockPillRef.current && !dashDockDragRef.current.dragging) {
-                dashDockPillRef.current.style.transition =
-                  progress === 0 ? 'transform 320ms cubic-bezier(0.22,1,0.36,1)' : 'none';
-                dashDockPillRef.current.style.transform = `translateX(${
-                  (dockActiveIdx + progress * 0.42) * 100
-                }%)`;
-              }
-            }}
-            disabled={mobileOpen}
-          >
-            {children}
-          </SwipeablePager>
+          {children}
         </main>
       </div>
 
@@ -627,6 +571,7 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
         />
         <div
           ref={dashDockGridRef}
+          onDragStart={(e) => e.preventDefault()}
           onPointerDown={(e) => {
             if (e.pointerType === 'mouse' && e.button !== 0) return;
             dashDockDragRef.current = {
@@ -637,7 +582,7 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
               slot: dockActiveIdx,
             };
           }}
-          className="relative flex items-center"
+          className="relative flex items-center cursor-grab active:cursor-grabbing"
         >
           <div
             ref={dashDockPillRef}
@@ -658,20 +603,22 @@ export default function DashboardLayout({ title = 'Dashboard', navItems = null, 
                 key={item.to}
                 to={item.to}
                 end={item.end}
+                draggable={false}
+                onClick={(e) => {
+                  if (dashDockJustDraggedRef.current) e.preventDefault();
+                }}
                 className={({ isActive }) => {
                   const active = dashDockDragSlot !== null ? dashDockDragSlot === idx : isActive;
-                  return `relative z-10 flex flex-1 flex-col items-center justify-center gap-0.5 rounded-[22px] py-2 text-[10px] transition-all duration-200 active:scale-95 ${
-                    active
+                  return `relative z-10 flex flex-1 flex-col items-center justify-center gap-0.5 rounded-[22px] py-2 text-[10px] transition-all duration-200 active:scale-95 ${active
                       ? 'text-blue-600 font-bold'
                       : 'text-slate-700/90 font-semibold'
-                  }`;
+                    }`;
                 }}
               >
                 <Icon size={18} />
                 <span
-                  className={`truncate leading-tight tracking-[-0.01em] ${
-                    dockCount <= 3 ? 'max-w-full px-1' : 'max-w-[60px]'
-                  }`}
+                  className={`truncate leading-tight tracking-[-0.01em] ${dockCount <= 3 ? 'max-w-full px-1' : 'max-w-[60px]'
+                    }`}
                 >
                   {item.label}
                 </span>
