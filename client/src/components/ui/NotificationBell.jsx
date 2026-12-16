@@ -5,7 +5,8 @@ import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../hooks/useFirestore';
 import { formatIST } from '../../utils/format';
 
-export default function NotificationBell() {
+export default function NotificationBell({ theme = 'light' }) {
+  const isDark = theme === 'dark';
   const { firebaseUser, role } = useAuth();
   const {
     notifications,
@@ -48,20 +49,42 @@ export default function NotificationBell() {
         onClick={() => setOpen((prev) => !prev)}
         aria-label={`Notifications (${unreadCount} unread)`}
         aria-expanded={open}
-        className="relative flex h-10 w-10 items-center justify-center rounded-btn border border-blue-200 bg-white text-blue-600 hover:border-blue-500 hover:bg-blue-50"
+        className={`relative flex h-10 w-10 items-center justify-center rounded-btn border transition-colors ${
+          isDark
+            ? 'border-slate-700 bg-slate-900/90 text-cyan-400 hover:border-cyan-500/60 hover:bg-slate-800'
+            : 'border-blue-200 bg-white text-blue-600 hover:border-blue-500 hover:bg-blue-50'
+        }`}
       >
         <Bell size={18} />
         {unreadCount > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-blue-600 px-1 text-[10px] font-bold text-white">
+          <span
+            className={`absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full px-1 text-[10px] font-bold ${
+              isDark ? 'bg-cyan-500 text-slate-950' : 'bg-blue-600 text-white'
+            }`}
+          >
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-card border border-blue-200 bg-white p-4 shadow-xl z-50">
-          <div className="mb-3 flex items-center justify-between border-b border-blue-100 pb-2.5">
-            <span className="font-heading text-sm font-semibold text-slate-900">
+        <div
+          className={`absolute right-0 mt-2 w-80 sm:w-96 rounded-card border p-4 shadow-xl z-50 ${
+            isDark
+              ? 'border-slate-700 bg-[#0D1322] text-slate-100'
+              : 'border-blue-200 bg-white text-slate-900'
+          }`}
+        >
+          <div
+            className={`mb-3 flex items-center justify-between border-b pb-2.5 ${
+              isDark ? 'border-slate-800' : 'border-blue-100'
+            }`}
+          >
+            <span
+              className={`font-heading text-sm font-semibold ${
+                isDark ? 'text-slate-100' : 'text-slate-900'
+              }`}
+            >
               Notifications ({unreadCount} unread)
             </span>
             <div className="flex items-center gap-2">
@@ -69,7 +92,9 @@ export default function NotificationBell() {
                 <button
                   type="button"
                   onClick={() => markAllRead()}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline"
+                  className={`inline-flex items-center gap-1 text-xs font-medium hover:underline ${
+                    isDark ? 'text-cyan-400' : 'text-blue-600'
+                  }`}
                 >
                   <CheckCheck size={14} />
                   <span>Mark all</span>
@@ -85,7 +110,11 @@ export default function NotificationBell() {
                     setViewAllOpen(true);
                   }
                 }}
-                className="text-xs font-medium text-slate-600 hover:text-blue-600"
+                className={`text-xs font-medium ${
+                  isDark
+                    ? 'text-slate-400 hover:text-cyan-400'
+                    : 'text-slate-600 hover:text-blue-600'
+                }`}
               >
                 View all
               </button>
@@ -93,16 +122,22 @@ export default function NotificationBell() {
           </div>
 
           {notifications.length === 0 ? (
-            <p className="py-6 text-center text-xs text-slate-500">You are all caught up.</p>
+            <p className={`py-6 text-center text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+              You are all caught up.
+            </p>
           ) : (
             <ul className="max-h-80 space-y-2 overflow-y-auto">
               {notifications.slice(0, 10).map((item) => (
                 <li
                   key={item.id}
                   className={`flex items-start gap-2 rounded-xl border p-3 transition-colors ${
-                    item.isRead
-                      ? 'border-slate-100 bg-slate-50/60'
-                      : 'border-blue-200 bg-blue-50/70'
+                    isDark
+                      ? item.isRead
+                        ? 'border-slate-800 bg-slate-900/60'
+                        : 'border-cyan-500/40 bg-cyan-950/30'
+                      : item.isRead
+                        ? 'border-slate-100 bg-slate-50/60'
+                        : 'border-blue-200 bg-blue-50/70'
                   }`}
                 >
                   <button
@@ -110,10 +145,24 @@ export default function NotificationBell() {
                     onClick={() => handleNotificationClick(item)}
                     className="flex-1 text-left min-w-0"
                   >
-                    <p className="text-xs font-semibold text-slate-900 truncate">{item.title}</p>
-                    <p className="mt-0.5 text-xs text-slate-600 line-clamp-2">{item.body}</p>
+                    <p
+                      className={`text-xs font-semibold truncate ${
+                        isDark ? 'text-slate-100' : 'text-slate-900'
+                      }`}
+                    >
+                      {item.title}
+                    </p>
+                    <p
+                      className={`mt-0.5 text-xs line-clamp-2 ${
+                        isDark ? 'text-slate-400' : 'text-slate-600'
+                      }`}
+                    >
+                      {item.body}
+                    </p>
                     {item.createdAt && (
-                      <p className="mt-1 text-[10px] text-blue-600">{formatIST(item.createdAt)}</p>
+                      <p className={`mt-1 text-[10px] ${isDark ? 'text-cyan-400' : 'text-blue-600'}`}>
+                        {formatIST(item.createdAt)}
+                      </p>
                     )}
                   </button>
                   <div className="flex flex-col gap-1 shrink-0">
@@ -122,7 +171,11 @@ export default function NotificationBell() {
                         type="button"
                         onClick={() => markRead(item.id).catch(() => {})}
                         aria-label="Mark as read"
-                        className="rounded p-1 text-blue-600 hover:bg-white"
+                        className={`rounded p-1 ${
+                          isDark
+                            ? 'text-cyan-400 hover:bg-slate-800'
+                            : 'text-blue-600 hover:bg-white'
+                        }`}
                       >
                         <Check size={12} />
                       </button>
@@ -131,7 +184,9 @@ export default function NotificationBell() {
                       type="button"
                       onClick={() => deleteNotification(item.id).catch(() => {})}
                       aria-label="Delete notification"
-                      className="rounded p-1 text-slate-400 hover:bg-white hover:text-red-600"
+                      className={`rounded p-1 hover:text-red-500 ${
+                        isDark ? 'text-slate-500 hover:bg-slate-800' : 'text-slate-400 hover:bg-white'
+                      }`}
                     >
                       <Trash2 size={12} />
                     </button>
@@ -146,13 +201,27 @@ export default function NotificationBell() {
       {/* View All Modal (non-admin or quick popup) */}
       {viewAllOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-lg rounded-2xl border border-blue-200 bg-white p-5 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-blue-100 pb-3">
-              <h2 className="font-heading text-base font-bold text-slate-900">
+          <div
+            className={`w-full max-w-lg rounded-2xl border p-5 shadow-2xl space-y-4 ${
+              isDark
+                ? 'border-slate-700 bg-[#0D1322] text-slate-100'
+                : 'border-blue-200 bg-white text-slate-900'
+            }`}
+          >
+            <div
+              className={`flex items-center justify-between border-b pb-3 ${
+                isDark ? 'border-slate-800' : 'border-blue-100'
+              }`}
+            >
+              <h2
+                className={`font-heading text-base font-bold ${
+                  isDark ? 'text-slate-100' : 'text-slate-900'
+                }`}
+              >
                 All Notifications ({notifications.length})
               </h2>
               <div className="flex items-center gap-2">
@@ -160,7 +229,7 @@ export default function NotificationBell() {
                   <button
                     type="button"
                     onClick={() => clearAllNotifications().catch(() => {})}
-                    className="text-xs font-semibold text-red-600 hover:underline"
+                    className="text-xs font-semibold text-red-500 hover:underline"
                   >
                     Clear all
                   </button>
@@ -168,7 +237,9 @@ export default function NotificationBell() {
                 <button
                   type="button"
                   onClick={() => setViewAllOpen(false)}
-                  className="rounded p-1 text-slate-400 hover:text-slate-700"
+                  className={`rounded p-1 ${
+                    isDark ? 'text-slate-400 hover:text-white' : 'text-slate-400 hover:text-slate-700'
+                  }`}
                 >
                   <X size={16} />
                 </button>
@@ -176,14 +247,22 @@ export default function NotificationBell() {
             </div>
 
             {notifications.length === 0 ? (
-              <p className="py-8 text-center text-xs text-slate-500">No notifications yet.</p>
+              <p className={`py-8 text-center text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                No notifications yet.
+              </p>
             ) : (
               <ul className="max-h-96 space-y-2 overflow-y-auto">
                 {notifications.map((item) => (
                   <li
                     key={item.id}
                     className={`flex items-start justify-between gap-2 rounded-xl border p-3 ${
-                      item.isRead ? 'border-slate-200 bg-white' : 'border-blue-200 bg-blue-50/70'
+                      isDark
+                        ? item.isRead
+                          ? 'border-slate-800 bg-slate-900/60'
+                          : 'border-cyan-500/40 bg-cyan-950/30'
+                        : item.isRead
+                          ? 'border-slate-200 bg-white'
+                          : 'border-blue-200 bg-blue-50/70'
                     }`}
                   >
                     <button
@@ -191,16 +270,26 @@ export default function NotificationBell() {
                       onClick={() => handleNotificationClick(item)}
                       className="flex-1 text-left"
                     >
-                      <p className="text-xs font-semibold text-slate-900">{item.title}</p>
-                      <p className="mt-0.5 text-xs text-slate-600">{item.body}</p>
+                      <p
+                        className={`text-xs font-semibold ${
+                          isDark ? 'text-slate-100' : 'text-slate-900'
+                        }`}
+                      >
+                        {item.title}
+                      </p>
+                      <p className={`mt-0.5 text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                        {item.body}
+                      </p>
                       {item.createdAt && (
-                        <p className="mt-1 text-[10px] text-blue-600">{formatIST(item.createdAt)}</p>
+                        <p className={`mt-1 text-[10px] ${isDark ? 'text-cyan-400' : 'text-blue-600'}`}>
+                          {formatIST(item.createdAt)}
+                        </p>
                       )}
                     </button>
                     <button
                       type="button"
                       onClick={() => deleteNotification(item.id).catch(() => {})}
-                      className="rounded p-1 text-slate-400 hover:text-red-600"
+                      className="rounded p-1 text-slate-400 hover:text-red-500"
                     >
                       <Trash2 size={14} />
                     </button>

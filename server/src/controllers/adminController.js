@@ -11,11 +11,15 @@ import {
 } from '../services/adminCrudService.js';
 import {
   assignDeveloperToProject,
+  createAdminProject,
   getAdminAnalytics,
+  listDeveloperActivities,
+  listDeveloperProjects,
   listUsers,
   refundPaidOrder,
   setUserRole,
   toggleUserActive,
+  updateProjectDetails,
   updateProjectStage,
 } from '../services/adminService.js';
 import { listAuditLogs, recordAuditLog } from '../services/auditService.js';
@@ -76,6 +80,60 @@ export const patchUserActive = asyncHandler(async (req, res) => {
     ip: req.ip,
   });
   res.json({ ok: true, data: updated });
+});
+
+export const getMyDeveloperProjects = asyncHandler(async (req, res) => {
+  const items = await listDeveloperProjects({
+    uid: req.user.uid,
+    role: req.user.role,
+    scope: req.query.scope === 'all' ? 'all' : 'assigned',
+  });
+  res.json({ ok: true, data: items });
+});
+
+export const getMyDeveloperActivities = asyncHandler(async (req, res) => {
+  const items = await listDeveloperActivities({
+    uid: req.user.uid,
+    role: req.user.role,
+    scope: req.query.scope === 'all' ? 'all' : 'assigned',
+    limitCount: req.query.limit ? Number(req.query.limit) : 20,
+  });
+  res.json({ ok: true, data: items });
+});
+
+export const postDeveloperProject = asyncHandler(async (req, res) => {
+  const created = await createAdminProject({
+    payload: req.body,
+    actor: req.user,
+    ip: req.ip,
+  });
+  res.status(201).json({ ok: true, data: created });
+});
+
+export const patchProjectDetails = asyncHandler(async (req, res) => {
+  const updated = await updateProjectDetails({
+    projectId: req.params.projectId,
+    actor: req.user,
+    payload: req.body,
+  });
+  await recordAuditLog({
+    actor: req.user,
+    action: 'project.details_update',
+    target: 'projects',
+    targetId: req.params.projectId,
+    details: { title: req.body?.title, stage: req.body?.stage, progress: req.body?.progress },
+    ip: req.ip,
+  });
+  res.json({ ok: true, data: updated });
+});
+
+export const postAdminProject = asyncHandler(async (req, res) => {
+  const created = await createAdminProject({
+    payload: req.body,
+    actor: req.user,
+    ip: req.ip,
+  });
+  res.status(201).json({ ok: true, data: created });
 });
 
 export const postAssignDeveloper = asyncHandler(async (req, res) => {
@@ -415,21 +473,27 @@ export const postSetFeaturedPackage = asyncHandler(async (req, res) => {
 });
 
 export const getAdminPayments = asyncHandler(async (_req, res) => {
-  const [paySnap, ordersSnap] = await Promise.all([
+  const [paySnap, ordersSnap, invoicesSnap] = await Promise.all([
     db.collection('payments').orderBy('createdAt', 'desc').limit(100).get(),
     db.collection('orders').orderBy('createdAt', 'desc').limit(100).get(),
+    db.collection('invoices').orderBy('createdAt', 'desc').limit(100).get(),
   ]);
+
   const orderMap = new Map();
   ordersSnap.docs.forEach((d) => {
     const data = serializeDoc(d);
     orderMap.set(d.id, data);
   });
 
-  const items = paySnap.docs.map((d) => {
+  const paymentOrderCodes = new Set();
+  const razorpayItems = paySnap.docs.map((d) => {
     const p = serializeDoc(d);
+    if (p.orderCode) paymentOrderCodes.add(p.orderCode);
     const ord = orderMap.get(p.orderCode) || null;
     return {
       ...p,
+      source: 'razorpay',
+      paymentMethod: p.method || 'Razorpay',
       customerName: ord?.customerName || '',
       customerEmail: ord?.customerEmail || '',
       customerPhone: ord?.customerPhone || '',
@@ -437,6 +501,46 @@ export const getAdminPayments = asyncHandler(async (_req, res) => {
       orderStatus: ord?.status || p.status,
     };
   });
+
+  const invoiceItems = invoicesSnap.docs
+    .map((d) => serializeDoc(d))
+    .filter(
+      (inv) =>
+        /razorpay/i.test(String(inv.paymentMethod || '')) &&
+        (!inv.orderCode || !paymentOrderCodes.has(inv.orderCode))
+    )
+    .map((inv) => {
+      const code = inv.invoiceNumber || inv.id;
+      const mappedStatus =
+        inv.status === 'paid'
+          ? 'captured'
+          : ['pending', 'partial'].includes(inv.status)
+            ? 'created'
+            : 'failed';
+      const packageSummary = Array.isArray(inv.items)
+        ? inv.items.map((item) => item.title).filter(Boolean).join(', ')
+        : 'Custom Invoice';
+      return {
+        id: inv.transactionId || code,
+        invoiceNumber: code,
+        orderCode: code,
+        source: 'invoice',
+        paymentMethod: inv.paymentMethod || 'UPI',
+        razorpayPaymentId: inv.transactionId || inv.paymentMethod || 'Manual Invoice',
+        amountPaise: Number(inv.totalPaise || 0),
+        status: mappedStatus,
+        orderStatus: inv.status || 'paid',
+        customerName: inv.customerName || '',
+        customerEmail: inv.customerEmail || '',
+        customerPhone: inv.customerPhone || '',
+        packageName: packageSummary,
+        createdAt: inv.issuedAt || inv.createdAt,
+      };
+    });
+
+  const items = [...razorpayItems, ...invoiceItems].sort(
+    (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+  );
 
   res.json({ ok: true, data: items });
 });

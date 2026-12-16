@@ -12,6 +12,7 @@ import { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../../context/AuthContext';
 import {
+  downloadAdminInvoicePdf,
   downloadInvoicePdf,
   fetchAdminPayments,
   refundAdminOrder,
@@ -83,6 +84,8 @@ export default function AdminPaymentsPanel({
         (p.razorpayPaymentId || '').toLowerCase().includes(q) ||
         (p.customerName || '').toLowerCase().includes(q) ||
         (p.customerEmail || '').toLowerCase().includes(q) ||
+        (p.customerPhone || '').toLowerCase().includes(q) ||
+        (p.paymentMethod || '').toLowerCase().includes(q) ||
         (p.packageName || '').toLowerCase().includes(q)
       );
     });
@@ -144,6 +147,19 @@ export default function AdminPaymentsPanel({
     }
   };
 
+  const handleDownloadPaymentInvoice = async (payment) => {
+    try {
+      const token = await getToken();
+      if (payment.source === 'invoice') {
+        await downloadAdminInvoicePdf(payment.invoiceNumber || payment.orderCode, token);
+      } else {
+        await downloadInvoicePdf(payment.orderCode, token);
+      }
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header & Exports */}
@@ -153,7 +169,7 @@ export default function AdminPaymentsPanel({
             Razorpay Payments &amp; Smart Order Tracking
           </h2>
           <p className="mt-0.5 text-xs text-slate-600">
-            Track successful, pending, failed, and refunded Razorpay transactions, send reminders, inspect customer details, and export revenue reports.
+            Track successful, pending, failed, and refunded Razorpay transactions &amp; Razorpay invoices, send reminders, inspect customer details, and export revenue reports.
           </p>
         </div>
 
@@ -312,14 +328,7 @@ export default function AdminPaymentsPanel({
                   {p.status === 'captured' && (
                     <button
                       type="button"
-                      onClick={async () => {
-                        try {
-                          const token = await getToken();
-                          await downloadInvoicePdf(p.orderCode, token);
-                        } catch (err) {
-                          toast.error(err.message);
-                        }
-                      }}
+                      onClick={() => handleDownloadPaymentInvoice(p)}
                       className="btn-gold min-h-[38px] px-3 py-1.5 text-xs gap-1.5"
                     >
                       <Download size={14} />
@@ -327,7 +336,7 @@ export default function AdminPaymentsPanel({
                     </button>
                   )}
 
-                  {p.status === 'created' && (
+                  {p.status === 'created' && p.source !== 'invoice' && (
                     <button
                       type="button"
                       disabled={busyCode === p.orderCode}
@@ -350,7 +359,7 @@ export default function AdminPaymentsPanel({
                     </button>
                   )}
 
-                  {isOwner && p.status === 'captured' && p.orderStatus === 'paid' && (
+                  {isOwner && p.source !== 'invoice' && p.status === 'captured' && p.orderStatus === 'paid' && (
                     <button
                       type="button"
                       onClick={() => setRefundTarget(p)}
@@ -406,7 +415,9 @@ export default function AdminPaymentsPanel({
                       </td>
                       <td className="px-4 py-3">
                         <div className="font-medium text-slate-900">{p.customerName || 'Client'}</div>
-                        <div className="text-[11px] text-slate-500">{p.customerEmail}</div>
+                        <div className="text-[11px] text-slate-500">
+                          {p.customerEmail || p.customerPhone || '-'}
+                        </div>
                       </td>
                       <td className="px-4 py-3 font-mono text-[11px] text-slate-700">
                         <div>{p.razorpayPaymentId || '—'}</div>
@@ -447,21 +458,14 @@ export default function AdminPaymentsPanel({
                           {p.status === 'captured' && (
                             <button
                               type="button"
-                              onClick={async () => {
-                                try {
-                                  const token = await getToken();
-                                  await downloadInvoicePdf(p.orderCode, token);
-                                } catch (err) {
-                                  toast.error(err.message);
-                                }
-                              }}
+                              onClick={() => handleDownloadPaymentInvoice(p)}
                               className="rounded border border-blue-200 bg-white p-1.5 text-blue-600 hover:bg-blue-50"
                               title="Download PDF Invoice"
                             >
                               <Download size={13} />
                             </button>
                           )}
-                          {p.status === 'created' && (
+                          {p.status === 'created' && p.source !== 'invoice' && (
                             <button
                               type="button"
                               disabled={busyCode === p.orderCode}
@@ -483,7 +487,7 @@ export default function AdminPaymentsPanel({
                               <BellRing size={13} />
                             </button>
                           )}
-                          {isOwner && p.status === 'captured' && p.orderStatus === 'paid' && (
+                          {isOwner && p.source !== 'invoice' && p.status === 'captured' && p.orderStatus === 'paid' && (
                             <button
                               type="button"
                               onClick={() => setRefundTarget(p)}
@@ -532,19 +536,25 @@ export default function AdminPaymentsPanel({
                 </p>
               </div>
               <div>
-                <p className="text-slate-500">Email</p>
+                <p className="text-slate-500">Email / Phone</p>
                 <p className="font-semibold text-slate-900">
-                  {selectedDetail.payment.customerEmail || '-'}
+                  {selectedDetail.payment.customerEmail || selectedDetail.payment.customerPhone || '-'}
                 </p>
               </div>
               <div>
-                <p className="text-slate-500">Razorpay Payment ID</p>
+                <p className="text-slate-500">
+                  {selectedDetail.payment.source === 'invoice'
+                    ? 'Payment Method / Ref'
+                    : 'Razorpay Payment ID'}
+                </p>
                 <p className="font-mono font-semibold text-blue-700">
                   {selectedDetail.payment.razorpayPaymentId || 'Pending'}
                 </p>
               </div>
               <div>
-                <p className="text-slate-500">Razorpay Order ID</p>
+                <p className="text-slate-500">
+                  {selectedDetail.payment.source === 'invoice' ? 'Invoice Number' : 'Razorpay Order ID'}
+                </p>
                 <p className="font-mono text-slate-800">{selectedDetail.payment.id}</p>
               </div>
               <div>

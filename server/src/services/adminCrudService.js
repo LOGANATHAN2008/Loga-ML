@@ -74,16 +74,56 @@ export async function setReviewApproval({ reviewId, isApproved }) {
 }
 
 export async function generateOrdersReport({ fromDate, toDate, format = 'csv' }) {
-  let q = db.collection('orders').orderBy('createdAt', 'desc');
-  if (fromDate) {
-    q = q.where('createdAt', '>=', Timestamp.fromDate(new Date(`${fromDate}T00:00:00.000Z`)));
-  }
-  if (toDate) {
-    q = q.where('createdAt', '<=', Timestamp.fromDate(new Date(`${toDate}T23:59:59.999Z`)));
-  }
+  const fromIso = fromDate ? `${fromDate}T00:00:00.000Z` : '';
+  const toIso = toDate ? `${toDate}T23:59:59.999Z` : '';
 
-  const snap = await q.limit(500).get();
-  const rows = snap.docs.map((docSnap) => serializeDoc(docSnap));
+  const [ordersSnap, invoicesSnap] = await Promise.all([
+    db.collection('orders').orderBy('createdAt', 'desc').limit(500).get(),
+    db.collection('invoices').orderBy('createdAt', 'desc').limit(500).get(),
+  ]);
+
+  const orderRows = ordersSnap.docs.map((docSnap) => {
+    const o = serializeDoc(docSnap);
+    return {
+      orderCode: o.orderCode || o.id,
+      customerName: o.customerName || '',
+      customerEmail: o.customerEmail || o.customerPhone || '',
+      packageName: o.packageName || o.packageSlug || 'Website Package',
+      subtotalPaise: Number(o.subtotalPaise || 0),
+      discountPaise: Number(o.discountPaise || 0),
+      totalPaise: Number(o.totalPaise || 0),
+      couponCode: o.couponCode || '',
+      status: o.status || 'created',
+      createdAt: o.paidAt || o.createdAt || '',
+    };
+  });
+
+  const orderCodes = new Set(orderRows.map((r) => r.orderCode).filter(Boolean));
+  const invoiceRows = invoicesSnap.docs
+    .map((docSnap) => serializeDoc(docSnap))
+    .filter((inv) => !inv.orderCode || !orderCodes.has(inv.orderCode) || inv.orderCode === inv.invoiceNumber)
+    .map((inv) => ({
+      orderCode: inv.invoiceNumber || inv.id,
+      customerName: inv.customerName || '',
+      customerEmail: inv.customerEmail || inv.customerPhone || '',
+      packageName: Array.isArray(inv.items)
+        ? inv.items.map((item) => item.title).filter(Boolean).join(', ')
+        : 'Custom Invoice',
+      subtotalPaise: Number(inv.subtotalPaise || inv.totalPaise || 0),
+      discountPaise: Number(inv.discountPaise || 0),
+      totalPaise: Number(inv.totalPaise || 0),
+      couponCode: inv.paymentMethod || '',
+      status: inv.status || 'paid',
+      createdAt: inv.issuedAt || inv.createdAt || '',
+    }));
+
+  const rows = [...orderRows, ...invoiceRows]
+    .filter((r) => {
+      if (fromIso && r.createdAt && r.createdAt < fromIso) return false;
+      if (toIso && r.createdAt && r.createdAt > toIso) return false;
+      return true;
+    })
+    .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
 
   if (format === 'csv') {
     const header = [
@@ -94,7 +134,7 @@ export async function generateOrdersReport({ fromDate, toDate, format = 'csv' })
       'SubtotalINR',
       'DiscountINR',
       'TotalINR',
-      'Coupon',
+      'CouponOrMethod',
       'Status',
       'CreatedAtUTC',
     ].join(',');
@@ -105,7 +145,7 @@ export async function generateOrdersReport({ fromDate, toDate, format = 'csv' })
         row.orderCode,
         row.customerName,
         row.customerEmail,
-        row.packageName || row.packageSlug,
+        row.packageName,
         Math.round((row.subtotalPaise || 0) / 100),
         Math.round((row.discountPaise || 0) / 100),
         Math.round((row.totalPaise || 0) / 100),
@@ -136,7 +176,7 @@ export async function generateOrdersReport({ fromDate, toDate, format = 'csv' })
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
 
-    doc.fontSize(20).fillColor('#0B1220').text('Loga ML — Orders Report');
+    doc.fontSize(20).fillColor('#0B1220').text('Loga ML — Revenue & Orders Report');
     doc
       .fontSize(10)
       .fillColor('#555555')

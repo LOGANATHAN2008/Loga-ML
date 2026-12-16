@@ -47,8 +47,28 @@ const INITIAL_LINE_ITEM = {
   unitPriceRupees: 1999,
 };
 
+function toDateInputValue(input) {
+  if (!input) {
+    return new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  }
+  let dateObj = null;
+  if (typeof input?.toDate === 'function') {
+    dateObj = input.toDate();
+  } else if (typeof input === 'object' && ('_seconds' in input || 'seconds' in input)) {
+    dateObj = new Date(Number(input._seconds ?? input.seconds) * 1000);
+  } else {
+    const str = String(input);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+    dateObj = new Date(str);
+  }
+  if (!dateObj || Number.isNaN(dateObj.getTime())) {
+    return new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  }
+  return new Date(dateObj.getTime() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
 function makeEmptyForm() {
-  const today = new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const today = toDateInputValue();
   return {
     editingId: null,
     invoiceNumber: '',
@@ -82,6 +102,9 @@ export default function AdminInvoicesPanel({
   users = [],
   prefillClient = null,
   onClearPrefill,
+  editInvoice = null,
+  onClearEditInvoice,
+  onRefresh,
   canManage = true,
 }) {
   const { firebaseUser, getToken } = useAuth();
@@ -144,6 +167,13 @@ export default function AdminInvoicesPanel({
     }));
     onClearPrefill?.();
   }, [prefillClient, onClearPrefill]);
+
+  useEffect(() => {
+    if (!editInvoice) return;
+    setSubTab('custom');
+    loadForEdit(editInvoice);
+    onClearEditInvoice?.();
+  }, [editInvoice, onClearEditInvoice]);
 
   const clientSuggestions = useMemo(() => {
     const map = new Map();
@@ -243,6 +273,8 @@ export default function AdminInvoicesPanel({
   };
 
   const loadForEdit = (inv) => {
+    const sourceItems =
+      Array.isArray(inv.items) && inv.items.length > 0 ? inv.items : [INITIAL_LINE_ITEM];
     setForm({
       editingId: inv.invoiceNumber || inv.id,
       invoiceNumber: inv.invoiceNumber || inv.id,
@@ -251,11 +283,11 @@ export default function AdminInvoicesPanel({
       customerEmail: inv.customerEmail || '',
       customerCompany: inv.customerCompany || '',
       customerAddress: inv.customerAddress || '',
-      issuedAt: String(inv.issuedAt || inv.createdAt || new Date().toISOString()).slice(0, 10),
+      issuedAt: toDateInputValue(inv.issuedAt || inv.createdAt),
       status: inv.status || 'paid',
       paymentMethod: inv.paymentMethod || 'UPI',
       transactionId: inv.transactionId || '',
-      items: (inv.items || []).map((it) => ({
+      items: sourceItems.map((it) => ({
         title: it.title || '',
         description: it.description || '',
         badge: it.badge || '',
@@ -321,6 +353,7 @@ export default function AdminInvoicesPanel({
       }
 
       setForm(makeEmptyForm());
+      onRefresh?.();
 
       if (afterAction === 'download') {
         await handleDownloadCustom(saved);
@@ -424,6 +457,7 @@ export default function AdminInvoicesPanel({
       const nextStatus = inv.status === 'paid' ? 'pending' : 'paid';
       const res = await updateAdminInvoice(id, { status: nextStatus }, token);
       setInvoices((prev) => prev.map((x) => (x.id === id ? res.data : x)));
+      onRefresh?.();
       toast.success(`Invoice ${id} marked ${nextStatus}.`);
     } catch (err) {
       toast.error(err.message || 'Status update failed.');
@@ -440,6 +474,7 @@ export default function AdminInvoicesPanel({
       const token = await getToken();
       await deleteAdminInvoice(id, token);
       setInvoices((prev) => prev.filter((x) => (x.invoiceNumber || x.id) !== id));
+      onRefresh?.();
       toast.success(`Invoice ${id} deleted.`);
       setDeleteTarget(null);
     } catch (err) {

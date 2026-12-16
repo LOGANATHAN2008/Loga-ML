@@ -10,8 +10,10 @@ export default function FileUploader({
   accept = '*',
   label = 'Upload File',
   helperText = '',
+  theme = 'light',
   onUploaded,
 }) {
+  const isDark = theme === 'dark';
   const { getToken } = useAuth();
   const inputRef = useRef(null);
   const [progress, setProgress] = useState(0);
@@ -49,7 +51,11 @@ export default function FileUploader({
         const dropped = e.dataTransfer.files?.[0];
         if (dropped) handleFile(dropped);
       }}
-      className="rounded-card border border-dashed border-blue-300 bg-blue-50/60 p-5 text-center transition-colors hover:border-blue-500"
+      className={`rounded-card border border-dashed p-5 text-center transition-colors ${
+        isDark
+          ? 'border-cyan-500/40 bg-slate-900/70 hover:border-cyan-400'
+          : 'border-blue-300 bg-blue-50/60 hover:border-blue-500'
+      }`}
     >
       <input
         ref={inputRef}
@@ -59,19 +65,35 @@ export default function FileUploader({
         className="sr-only"
         id={`uploader-${purpose}-${targetId}`}
       />
-      <UploadCloud size={26} className="mx-auto mb-2 text-blue-600" aria-hidden="true" />
+      <UploadCloud
+        size={26}
+        className={`mx-auto mb-2 ${isDark ? 'text-cyan-400' : 'text-blue-600'}`}
+        aria-hidden="true"
+      />
       <label
         htmlFor={`uploader-${purpose}-${targetId}`}
-        className="cursor-pointer font-heading text-sm font-semibold text-blue-700 hover:underline"
+        className={`cursor-pointer font-heading text-sm font-semibold hover:underline ${
+          isDark ? 'text-cyan-300' : 'text-blue-700'
+        }`}
       >
         {uploading ? `Uploading... ${progress}%` : label}
       </label>
-      {helperText && <p className="mt-1 text-xs text-slate-600">{helperText}</p>}
+      {helperText && (
+        <p className={`mt-1 text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+          {helperText}
+        </p>
+      )}
 
       {uploading && (
-        <div className="mx-auto mt-3 h-2 w-full max-w-xs overflow-hidden rounded-full bg-blue-100">
+        <div
+          className={`mx-auto mt-3 h-2 w-full max-w-xs overflow-hidden rounded-full ${
+            isDark ? 'bg-slate-800' : 'bg-blue-100'
+          }`}
+        >
           <div
-            className="h-full bg-blue-600 transition-all duration-150"
+            className={`h-full transition-all duration-150 ${
+              isDark ? 'bg-cyan-400' : 'bg-blue-600'
+            }`}
             style={{ width: `${progress}%` }}
           />
         </div>

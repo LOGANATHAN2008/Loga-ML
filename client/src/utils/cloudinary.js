@@ -1,4 +1,4 @@
-import { confirmSignedUpload, requestUploadSignature } from '../services/api';
+import { confirmSignedUpload, requestUploadSignature, uploadDirectFile } from '../services/api';
 
 const CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || '';
 
@@ -21,17 +21,48 @@ function validateClientFile(file, purpose) {
   const maxBytes = isImagePurpose ? IMAGE_MAX_BYTES : FILE_MAX_BYTES;
   const ext = (file.name.split('.').pop() || '').toLowerCase();
   const allowedImage = new Set(['jpg', 'jpeg', 'png', 'webp']);
-  const allowedFile = new Set(['pdf', 'zip', 'docx', 'fig', 'psd', 'mp4', 'jpg', 'jpeg', 'png', 'webp']);
+  const allowedFile = new Set([
+    'pdf',
+    'zip',
+    'doc',
+    'docx',
+    'xls',
+    'xlsx',
+    'ppt',
+    'pptx',
+    'txt',
+    'md',
+    'csv',
+    'fig',
+    'psd',
+    'mp4',
+    'svg',
+    'jpg',
+    'jpeg',
+    'png',
+    'webp',
+  ]);
 
   if (isImagePurpose && !allowedImage.has(ext)) {
     throw new Error('Only JPG, PNG, or WEBP images are allowed.');
   }
   if (!isImagePurpose && !allowedFile.has(ext)) {
-    throw new Error('Allowed formats: PDF, ZIP, DOCX, FIG, PSD, MP4, JPG, PNG, WEBP.');
+    throw new Error(
+      'Allowed formats: PDF, DOC, DOCX, XLS, XLSX, PPT, TXT, CSV, ZIP, FIG, PSD, MP4, SVG, JPG, PNG, WEBP.'
+    );
   }
   if (file.size > maxBytes) {
     throw new Error(`File must be smaller than ${Math.round(maxBytes / (1024 * 1024))} MB.`);
   }
+}
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Unable to read selected file.'));
+    reader.readAsDataURL(file);
+  });
 }
 
 export async function uploadFileSigned({ file, purpose, targetId = '', token, onProgress }) {
@@ -49,6 +80,29 @@ export async function uploadFileSigned({ file, purpose, targetId = '', token, on
   );
 
   const sig = sigRes.data;
+
+  if (sig?.storageMode === 'direct') {
+    const maxDirect = Number(sig.maxDirectBytes || 10 * 1024 * 1024);
+    if (file.size > maxDirect) {
+      throw new Error(`File exceeds ${Math.round(maxDirect / (1024 * 1024))} MB direct upload limit.`);
+    }
+    onProgress?.(25);
+    const dataUrl = await readFileAsDataUrl(file);
+    onProgress?.(65);
+    const directRes = await uploadDirectFile(
+      {
+        purpose,
+        targetId,
+        fileName: file.name,
+        mimeType: file.type || 'application/octet-stream',
+        contentBase64: dataUrl,
+      },
+      token
+    );
+    onProgress?.(100);
+    return directRes.data;
+  }
+
   const uploadUrl = `https://api.cloudinary.com/v1_1/${sig.cloudName}/${sig.resourceType}/upload`;
 
   const formData = new FormData();

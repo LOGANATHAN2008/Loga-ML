@@ -3,6 +3,7 @@ import {
   Calendar,
   CalendarPlus,
   Check,
+  Clock,
   Copy,
   ExternalLink,
   FileText,
@@ -19,7 +20,6 @@ import {
   Share2,
   Shield,
   Trash2,
-  TrendingUp,
   Video,
   Wallet,
   X,
@@ -28,6 +28,7 @@ import { Component, Suspense, lazy, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useSearchParams } from 'react-router-dom';
 import AdminShell, { canAccessAdminSection } from '../../components/admin/AdminShell';
+import RecentOrdersSection from '../../components/admin/RecentOrdersSection';
 import StatusBadge from '../../components/admin/ui/StatusBadge';
 import { db } from '../../config/firebase';
 import { useAuth } from '../../context/AuthContext';
@@ -35,10 +36,14 @@ import { useCollection, useDoc } from '../../hooks/useFirestore';
 import {
   approveProjectRequirements,
   assignProjectDeveloper,
+  createAdminProject,
   deleteAdminItem,
+  deleteAdminProject,
+  downloadAdminInvoicePdf,
   fetchAdminAnalytics,
   fetchAdminCollection,
   fetchAdminInquiries,
+  fetchAdminInvoices,
   fetchAdminUsers,
   generateBookingMeetApi,
   rebuildAdminSitemap,
@@ -47,6 +52,7 @@ import {
   toggleUserActive,
   updateAdminBookingStatus,
   updateAdminReview,
+  updateProjectStage,
   updateUserRole,
   upsertAdminItem,
 } from '../../services/api';
@@ -110,6 +116,14 @@ class AdminPanelBoundary extends Component {
     return this.props.children;
   }
 }
+
+const PROJECT_STAGE_OPTIONS = [
+  { value: 'booking_confirmed', label: 'Booking Confirmed (0%)' },
+  { value: 'requirements_approved', label: 'Requirements Approved (25%)' },
+  { value: 'development_started', label: 'Development Started (50%)' },
+  { value: 'testing', label: 'Testing (80%)' },
+  { value: 'completed', label: 'Completed (100%)' },
+];
 
 const TABS = [
   { id: 'analytics', label: 'Dashboard' },
@@ -177,7 +191,11 @@ export default function AdminDashboardPage() {
     [canListenRealtime]
   );
 
-  const { items: liveProjects, error: projectsError } = useCollection(
+  const {
+    items: liveProjects,
+    loading: liveProjectsLoading,
+    error: projectsError,
+  } = useCollection(
     () => (canListenRealtime ? query(collection(db, 'projects'), limit(50)) : null),
     [canListenRealtime]
   );
@@ -214,6 +232,7 @@ export default function AdminDashboardPage() {
   const [newInquiryIds, setNewInquiryIds] = useState(() => new Set());
   const [unreadInquiriesCount, setUnreadInquiriesCount] = useState(0);
   const [prefillInvoiceClient, setPrefillInvoiceClient] = useState(null);
+  const [invoiceToEdit, setInvoiceToEdit] = useState(null);
 
   const [analytics, setAnalytics] = useState(null);
   const [users, setUsers] = useState([]);
@@ -221,6 +240,7 @@ export default function AdminDashboardPage() {
   const [bookings, setBookings] = useState([]);
   const [inquiries, setInquiries] = useState([]);
   const [orders, setOrders] = useState([]);
+  const [invoices, setInvoices] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [coupons, setCoupons] = useState([]);
   const [searchUser, setSearchUser] = useState('');
@@ -324,15 +344,15 @@ export default function AdminDashboardPage() {
   }, [canListenRealtime, ordersError, liveOrders]);
 
   useEffect(() => {
-    if (canListenRealtime && !projectsError && liveProjects.length > 0) {
-      const sorted = [...liveProjects].sort(
-        (a, b) =>
-          new Date(b.startDate || b.createdAt || 0) -
-          new Date(a.startDate || a.createdAt || 0)
-      );
-      setProjects(sorted);
-    }
-  }, [canListenRealtime, projectsError, liveProjects]);
+    if (!canListenRealtime || projectsError) return;
+    if (liveProjectsLoading && liveProjects.length === 0) return;
+    const sorted = [...liveProjects].sort(
+      (a, b) =>
+        new Date(b.startDate || b.createdAt || 0) -
+        new Date(a.startDate || a.createdAt || 0)
+    );
+    setProjects(sorted);
+  }, [canListenRealtime, projectsError, liveProjects, liveProjectsLoading]);
 
   useEffect(() => {
     if (canListenRealtime && !reviewsError && liveReviews.length > 0) {
@@ -426,12 +446,13 @@ export default function AdminDashboardPage() {
     setLoading(true);
     try {
       const token = await getToken();
-      const [anaRes, usrRes, prjRes, bkgRes, ordRes, revRes, cpnRes, inqRes] = await Promise.all([
+      const [anaRes, usrRes, prjRes, bkgRes, ordRes, invRes, revRes, cpnRes, inqRes] = await Promise.all([
         fetchAdminAnalytics(token),
         fetchAdminUsers({ limit: 50 }, token),
         fetchAdminCollection('projects', { limit: 30 }, token),
         fetchAdminCollection('bookings', { limit: 30 }, token),
         fetchAdminCollection('orders', { limit: 30 }, token),
+        fetchAdminInvoices({ limit: 50 }, token),
         fetchAdminCollection('reviews', { limit: 30 }, token),
         fetchAdminCollection('coupons', { limit: 30 }, token),
         fetchAdminInquiries({ limit: 50 }, token),
@@ -447,6 +468,7 @@ export default function AdminDashboardPage() {
       setOrders((prev) =>
         canListenRealtime && !ordersError && prev.length > 0 ? prev : ordRes.data || []
       );
+      setInvoices(invRes.data || []);
       setReviews((prev) =>
         canListenRealtime && !reviewsError && prev.length > 0 ? prev : revRes.data || []
       );
@@ -458,6 +480,33 @@ export default function AdminDashboardPage() {
       toast.error(err.message || 'Failed to load admin data.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const refreshAnalytics = async () => {
+    try {
+      const token = await getToken();
+      if (!token) return;
+      const [anaRes, invRes] = await Promise.all([
+        fetchAdminAnalytics(token),
+        fetchAdminInvoices({ limit: 50 }, token),
+      ]);
+      if (anaRes?.data) setAnalytics(anaRes.data);
+      if (invRes?.data) setInvoices(invRes.data);
+    } catch {
+      // Keep current analytics if background refresh fails
+    }
+  };
+
+  const handleDownloadInvoicePdf = async (inv) => {
+    const id = inv?.invoiceNumber || inv?.id;
+    if (!id) return;
+    try {
+      const token = await getToken();
+      await downloadAdminInvoicePdf(id, token);
+      toast.success(`Downloaded LogaML-Invoice-${id}.pdf`);
+    } catch (err) {
+      toast.error(err.message || 'Unable to download invoice PDF.');
     }
   };
 
@@ -520,11 +569,135 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const [newProject, setNewProject] = useState({
+    title: '',
+    description: '',
+    customerName: '',
+    customerEmail: '',
+    customerPhone: '',
+    customerCompany: '',
+    orderCode: '',
+    packageName: 'Standard',
+    stage: 'booking_confirmed',
+    deliveryDays: 7,
+    dueDate: '',
+    developerId: '',
+  });
+  const [creatingProject, setCreatingProject] = useState(false);
+
+  const handlePrefillProjectSource = (sourceValue) => {
+    if (!sourceValue) return;
+    const [kind, id] = sourceValue.split('::');
+    if (kind === 'invoice') {
+      const inv = invoices.find((x) => (x.invoiceNumber || x.id) === id);
+      if (!inv) return;
+      const itemsText = Array.isArray(inv.items)
+        ? inv.items.map((i) => i.title).filter(Boolean).join(', ')
+        : '';
+      setNewProject((prev) => ({
+        ...prev,
+        title: `${inv.customerName || 'Client'} — ${itemsText || 'Website Project'}`.slice(0, 140),
+        description: Array.isArray(inv.notes) ? inv.notes.join(' ') : '',
+        customerName: inv.customerName || '',
+        customerEmail: inv.customerEmail || '',
+        customerPhone: inv.customerPhone || '',
+        customerCompany: inv.customerCompany || '',
+        orderCode: inv.invoiceNumber || inv.id || '',
+        packageName: itemsText || 'Custom Website',
+      }));
+    } else if (kind === 'booking') {
+      const b = bookings.find((x) => x.id === id);
+      if (!b) return;
+      setNewProject((prev) => ({
+        ...prev,
+        title: `${b.name || 'Client'} — ${b.websiteType || 'Website Project'}`.slice(0, 140),
+        description: b.notes || '',
+        customerName: b.name || '',
+        customerEmail: b.email || '',
+        customerPhone: b.phone || '',
+        orderCode: b.id || '',
+        packageName: b.websiteType || 'Custom Website',
+      }));
+    }
+  };
+
+  const handleCreateProject = async (e) => {
+    e.preventDefault();
+    if (!newProject.title.trim() || !newProject.customerName.trim()) {
+      toast.error('Please enter Project Title and Customer Name.');
+      return;
+    }
+    setCreatingProject(true);
+    try {
+      const token = await getToken();
+      const res = await createAdminProject(
+        {
+          ...newProject,
+          developerId: newProject.developerId || null,
+          dueDate: newProject.dueDate ? `${newProject.dueDate}T18:00:00.000Z` : null,
+          deliveryDays: Math.max(1, Number(newProject.deliveryDays || 7)),
+        },
+        token
+      );
+      if (res?.data) {
+        setProjects((prev) => [res.data, ...prev.filter((p) => p.id !== res.data.id)]);
+      }
+      setNewProject({
+        title: '',
+        description: '',
+        customerName: '',
+        customerEmail: '',
+        customerPhone: '',
+        customerCompany: '',
+        orderCode: '',
+        packageName: 'Standard',
+        stage: 'booking_confirmed',
+        deliveryDays: 7,
+        dueDate: '',
+        developerId: '',
+      });
+      await refreshAnalytics();
+      toast.success('Project created!');
+    } catch (err) {
+      toast.error(err.message || 'Unable to create project.');
+    } finally {
+      setCreatingProject(false);
+    }
+  };
+
+  const handleProjectStageChange = async (projectId, nextStage) => {
+    try {
+      const token = await getToken();
+      const res = await updateProjectStage(projectId, { stage: nextStage }, token);
+      if (res?.data) {
+        setProjects((prev) => prev.map((p) => (p.id === projectId ? res.data : p)));
+      }
+      await refreshAnalytics();
+      toast.success(`Stage updated to ${nextStage.replace(/_/g, ' ')}`);
+    } catch (err) {
+      toast.error(err.message || 'Unable to update stage.');
+    }
+  };
+
+  const handleDeleteProject = async (projectId, title) => {
+    if (!window.confirm(`Delete project "${title}"?`)) return;
+    try {
+      const token = await getToken();
+      await deleteAdminProject(projectId, token);
+      setProjects((prev) => prev.filter((p) => p.id !== projectId));
+      await refreshAnalytics();
+      toast.success('Project deleted.');
+    } catch (err) {
+      toast.error(err.message || 'Unable to delete project.');
+    }
+  };
+
   const handleApproveReq = async (projectId) => {
     try {
       const token = await getToken();
       const res = await approveProjectRequirements(projectId, 'Approved by Admin', token);
       setProjects((prev) => prev.map((p) => (p.id === projectId ? res.data : p)));
+      await refreshAnalytics();
       toast.success('Requirements approved!');
     } catch (err) {
       toast.error(err.message);
@@ -823,6 +996,7 @@ export default function AdminDashboardPage() {
                   {
                     label: 'Paid Orders',
                     value: analytics.kpis.paidOrders,
+                    sub: `${analytics.kpis.paidCheckoutOrders || 0} orders • ${analytics.kpis.paidInvoices || 0} invoices`,
                     icon: Package,
                     tone: 'bg-blue-50 text-blue-600',
                   },
@@ -833,24 +1007,37 @@ export default function AdminDashboardPage() {
                     tone: 'bg-indigo-50 text-indigo-600',
                   },
                   {
-                    label: 'Conversion Rate',
-                    value: `${analytics.kpis.conversionRate}%`,
-                    icon: TrendingUp,
-                    tone: 'bg-amber-50 text-amber-600',
+                    label: 'Pending',
+                    value: formatINR(analytics.kpis.pendingAmountPaise || 0),
+                    sub: `${analytics.kpis.pendingCount || 0} pending`,
+                    icon: Clock,
+                    tone: 'bg-red-50 text-red-600',
+                    labelClass: 'text-red-600',
+                    valueClass: 'text-red-600',
+                    subClass: 'text-red-500',
                   },
                 ].map((kpi) => {
                   const Icon = kpi.icon;
                   return (
                     <div key={kpi.label} className="card-luxury p-4 sm:p-5 flex flex-col justify-between">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-[11px] sm:text-xs font-medium text-slate-500">{kpi.label}</p>
+                        <p className={`text-[11px] sm:text-xs font-medium ${kpi.labelClass || 'text-slate-500'}`}>
+                          {kpi.label}
+                        </p>
                         <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${kpi.tone}`}>
                           <Icon size={14} />
                         </span>
                       </div>
-                      <p className="mt-2 font-heading text-xl sm:text-2xl font-bold text-slate-900">
-                        {kpi.value}
-                      </p>
+                      <div>
+                        <p className={`mt-2 font-heading text-xl sm:text-2xl font-bold ${kpi.valueClass || 'text-slate-900'}`}>
+                          {kpi.value}
+                        </p>
+                        {kpi.sub && (
+                          <p className={`mt-0.5 text-[11px] ${kpi.subClass || 'text-slate-500'}`}>
+                            {kpi.sub}
+                          </p>
+                        )}
+                      </div>
                     </div>
                   );
                 })}
@@ -894,9 +1081,27 @@ export default function AdminDashboardPage() {
                     </div>
                   }
                 >
-                  <AdminAnalyticsCharts analytics={analytics} />
+                  <AdminAnalyticsCharts
+                    analytics={analytics}
+                    onOpenProjects={() => selectTab('projects')}
+                  />
                 </Suspense>
               </AdminPanelBoundary>
+
+              <RecentOrdersSection
+                orders={orders}
+                invoices={invoices}
+                limitCount={10}
+                isOwner={isOwner}
+                onOpenOrders={() => selectTab('orders')}
+                onOpenInvoices={() => selectTab('invoices')}
+                onEditInvoice={(inv) => {
+                  setInvoiceToEdit(inv);
+                  selectTab('invoices');
+                }}
+                onDownloadInvoice={handleDownloadInvoicePdf}
+                onRefundOrder={handleRefund}
+              />
             </>
           )}
         </div>
@@ -904,68 +1109,247 @@ export default function AdminDashboardPage() {
 
       {/* 2. PROJECTS TAB */}
       {activeTab === 'projects' && (
-        <div className="space-y-3.5 sm:space-y-4">
-          {projects.map((p) => (
-            <div
-              key={p.id}
-              className="card-luxury p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4"
-            >
-              <div className="min-w-0 flex-1 space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[11px] font-bold uppercase text-blue-700">
-                    {p.stage?.replace(/_/g, ' ')}
-                  </span>
-                  <span className="text-xs font-bold text-blue-700">{Number(p.progress || 0)}%</span>
+        <div className="space-y-4 sm:space-y-5">
+          {canManage && (
+            <form onSubmit={handleCreateProject} className="card-luxury p-4 sm:p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-heading text-sm font-bold text-slate-900">
+                    Create Tracked Project
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Create from a paid invoice, consultation booking, or custom project details.
+                  </p>
                 </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-blue-100">
-                  <div
-                    className="h-full rounded-full bg-blue-600 transition-all"
-                    style={{ width: `${Math.min(100, Math.max(0, Number(p.progress || 0)))}%` }}
-                  />
-                </div>
-                <h3 className="font-heading text-base font-bold text-slate-900">{p.title}</h3>
-                <p className="text-xs text-slate-600">
-                  Customer: <strong className="text-slate-800">{p.customerName}</strong> • Order: {p.orderCode}
-                </p>
-              </div>
-
-              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
-                {canManage ? (
-                  <>
-                    {p.stage === 'booking_confirmed' && (
-                      <button
-                        type="button"
-                        onClick={() => handleApproveReq(p.id)}
-                        className="btn-gold min-h-[42px] sm:min-h-[38px] px-3.5 text-xs gap-1.5"
-                      >
-                        <Check size={14} />
-                        <span>Approve Requirements</span>
-                      </button>
-                    )}
-
-                    <select
-                      aria-label={`Assign developer for ${p.title}`}
-                      value={p.developerId || ''}
-                      onChange={(e) => handleAssignDev(p.id, e.target.value)}
-                      className="min-h-[42px] sm:min-h-[38px] rounded-btn border border-blue-200 bg-slate-50 px-3 text-xs text-slate-900"
-                    >
-                      <option value="">Assign Developer...</option>
-                      {developers.map((d) => (
-                        <option key={d.id} value={d.id}>
-                          {d.name} ({d.role})
+                {(invoices.length > 0 || bookings.length > 0) && (
+                  <select
+                    aria-label="Prefill project from invoice or booking"
+                    defaultValue=""
+                    onChange={(e) => handlePrefillProjectSource(e.target.value)}
+                    className="min-h-[38px] max-w-xs rounded-btn border border-blue-200 bg-blue-50/70 px-3 text-xs text-slate-800"
+                  >
+                    <option value="">Auto-fill from Invoice / Booking...</option>
+                    {invoices.map((inv) => {
+                      const code = inv.invoiceNumber || inv.id;
+                      return (
+                        <option key={`inv-${code}`} value={`invoice::${code}`}>
+                          Invoice {code} — {inv.customerName} ({formatINR(inv.totalPaise)})
                         </option>
-                      ))}
-                    </select>
-                  </>
-                ) : (
-                  <span className="text-xs text-slate-500">
-                    Developer:{' '}
-                    {developers.find((d) => d.id === p.developerId)?.name || 'Unassigned'}
-                  </span>
+                      );
+                    })}
+                    {bookings.map((b) => (
+                      <option key={`bkg-${b.id}`} value={`booking::${b.id}`}>
+                        Booking {b.id} — {b.name} ({b.websiteType})
+                      </option>
+                    ))}
+                  </select>
                 )}
               </div>
+
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <input
+                  type="text"
+                  placeholder="Project Name *"
+                  value={newProject.title}
+                  onChange={(e) => setNewProject((prev) => ({ ...prev, title: e.target.value }))}
+                  className="min-h-[40px] rounded-btn border border-blue-200 bg-white px-3 text-xs text-slate-900"
+                />
+                <input
+                  type="text"
+                  placeholder="Client Name *"
+                  value={newProject.customerName}
+                  onChange={(e) =>
+                    setNewProject((prev) => ({ ...prev, customerName: e.target.value }))
+                  }
+                  className="min-h-[40px] rounded-btn border border-blue-200 bg-white px-3 text-xs text-slate-900"
+                />
+                <input
+                  type="email"
+                  placeholder="Client Email (optional)"
+                  value={newProject.customerEmail}
+                  onChange={(e) =>
+                    setNewProject((prev) => ({ ...prev, customerEmail: e.target.value }))
+                  }
+                  className="min-h-[40px] rounded-btn border border-blue-200 bg-white px-3 text-xs text-slate-900"
+                />
+                <input
+                  type="tel"
+                  placeholder="Client Phone (optional)"
+                  value={newProject.customerPhone}
+                  onChange={(e) =>
+                    setNewProject((prev) => ({ ...prev, customerPhone: e.target.value }))
+                  }
+                  className="min-h-[40px] rounded-btn border border-blue-200 bg-white px-3 text-xs text-slate-900"
+                />
+                <input
+                  type="text"
+                  placeholder="Package / Scope (e.g. E-commerce)"
+                  value={newProject.packageName}
+                  onChange={(e) =>
+                    setNewProject((prev) => ({ ...prev, packageName: e.target.value }))
+                  }
+                  className="min-h-[40px] rounded-btn border border-blue-200 bg-white px-3 text-xs text-slate-900"
+                />
+                <input
+                  type="text"
+                  placeholder="Order / Invoice Code (optional)"
+                  value={newProject.orderCode}
+                  onChange={(e) =>
+                    setNewProject((prev) => ({ ...prev, orderCode: e.target.value }))
+                  }
+                  className="min-h-[40px] rounded-btn border border-blue-200 bg-white px-3 text-xs text-slate-900"
+                />
+                <textarea
+                  rows={2}
+                  placeholder="Project description & deliverables..."
+                  value={newProject.description}
+                  onChange={(e) =>
+                    setNewProject((prev) => ({ ...prev, description: e.target.value }))
+                  }
+                  className="sm:col-span-2 lg:col-span-3 rounded-btn border border-blue-200 bg-white p-2.5 text-xs text-slate-900"
+                />
+                <select
+                  aria-label="Initial project stage"
+                  value={newProject.stage}
+                  onChange={(e) => setNewProject((prev) => ({ ...prev, stage: e.target.value }))}
+                  className="min-h-[40px] rounded-btn border border-blue-200 bg-white px-3 text-xs text-slate-900"
+                >
+                  {PROJECT_STAGE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Assign developer on create"
+                  value={newProject.developerId}
+                  onChange={(e) =>
+                    setNewProject((prev) => ({ ...prev, developerId: e.target.value }))
+                  }
+                  className="min-h-[40px] rounded-btn border border-blue-200 bg-white px-3 text-xs text-slate-900"
+                >
+                  <option value="">Assign Developer (optional)...</option>
+                  {developers.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name} ({d.role})
+                    </option>
+                  ))}
+                </select>
+                <div className="flex gap-2">
+                  <input
+                    type="date"
+                    aria-label="Project deadline"
+                    title="Project deadline"
+                    value={newProject.dueDate}
+                    onChange={(e) =>
+                      setNewProject((prev) => ({ ...prev, dueDate: e.target.value }))
+                    }
+                    className="w-36 min-h-[40px] rounded-btn border border-blue-200 bg-white px-2.5 text-xs text-slate-900"
+                  />
+                  <button
+                    type="submit"
+                    disabled={creatingProject}
+                    className="flex-1 btn-gold min-h-[40px] px-4 text-xs"
+                  >
+                    {creatingProject ? 'Creating...' : '+ Create Project'}
+                  </button>
+                </div>
+              </div>
+            </form>
+          )}
+
+          {projects.length === 0 ? (
+            <div className="card-luxury p-8 text-center text-xs text-slate-500">
+              No projects created yet. Use the form above to add a project from an invoice, booking, or custom details.
             </div>
-          ))}
+          ) : (
+            projects.map((p) => (
+              <div
+                key={p.id}
+                className="card-luxury p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4"
+              >
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[11px] font-bold uppercase text-blue-700">
+                      {p.stage?.replace(/_/g, ' ')}
+                    </span>
+                    <span className="text-xs font-bold text-blue-700">
+                      {Number(p.progress || 0)}%
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-blue-100">
+                    <div
+                      className="h-full rounded-full bg-blue-600 transition-all"
+                      style={{ width: `${Math.min(100, Math.max(0, Number(p.progress || 0)))}%` }}
+                    />
+                  </div>
+                  <h3 className="font-heading text-base font-bold text-slate-900">{p.title}</h3>
+                  <p className="text-xs text-slate-600">
+                    Customer: <strong className="text-slate-800">{p.customerName}</strong> • Order:{' '}
+                    {p.orderCode}
+                  </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
+                  {canManage ? (
+                    <>
+                      {p.stage === 'booking_confirmed' && (
+                        <button
+                          type="button"
+                          onClick={() => handleApproveReq(p.id)}
+                          className="btn-gold min-h-[42px] sm:min-h-[38px] px-3.5 text-xs gap-1.5"
+                        >
+                          <Check size={14} />
+                          <span>Approve Requirements</span>
+                        </button>
+                      )}
+
+                      <select
+                        aria-label={`Stage for ${p.title}`}
+                        value={p.stage || 'booking_confirmed'}
+                        onChange={(e) => handleProjectStageChange(p.id, e.target.value)}
+                        className="min-h-[42px] sm:min-h-[38px] rounded-btn border border-blue-200 bg-white px-3 text-xs text-slate-900"
+                      >
+                        {PROJECT_STAGE_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+
+                      <select
+                        aria-label={`Assign developer for ${p.title}`}
+                        value={p.developerId || ''}
+                        onChange={(e) => handleAssignDev(p.id, e.target.value)}
+                        className="min-h-[42px] sm:min-h-[38px] rounded-btn border border-blue-200 bg-slate-50 px-3 text-xs text-slate-900"
+                      >
+                        <option value="">Assign Developer...</option>
+                        {developers.map((d) => (
+                          <option key={d.id} value={d.id}>
+                            {d.name} ({d.role})
+                          </option>
+                        ))}
+                      </select>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteProject(p.id, p.title)}
+                        className="inline-flex min-h-[42px] sm:min-h-[38px] items-center justify-center rounded-btn border border-red-200 bg-red-50 px-3 text-xs font-semibold text-red-600 hover:bg-red-100"
+                        title="Delete project"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </>
+                  ) : (
+                    <span className="text-xs text-slate-500">
+                      Developer:{' '}
+                      {developers.find((d) => d.id === p.developerId)?.name || 'Unassigned'}
+                    </span>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
         </div>
       )}
 
@@ -1472,79 +1856,21 @@ export default function AdminDashboardPage() {
             </div>
           )}
 
-          {/* Mobile Order Cards */}
-          <div className="space-y-3 md:hidden">
-            {orders.map((o) => (
-              <div key={o.id} className="card-luxury p-4 space-y-2.5">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="font-heading text-xs font-bold text-blue-700">{o.id}</p>
-                    <p className="mt-0.5 font-heading text-sm font-bold text-slate-900">
-                      {o.customerName}
-                    </p>
-                  </div>
-                  <StatusBadge status={o.status} />
-                </div>
-                <div className="flex items-center justify-between text-xs border-t border-blue-50 pt-2.5">
-                  <span className="text-slate-600">{o.packageName}</span>
-                  <span className="font-heading text-base font-bold text-blue-700">
-                    {formatINR(o.totalPaise)}
-                  </span>
-                </div>
-                {isOwner && o.status === 'paid' && (
-                  <button
-                    type="button"
-                    onClick={() => handleRefund(o.id)}
-                    className="w-full min-h-[38px] rounded-xl border border-red-200 bg-red-50 text-xs font-semibold text-red-600"
-                  >
-                    Issue Refund
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-
-          {/* Desktop Table */}
-          <div className="hidden md:block overflow-x-auto rounded-card border border-blue-200 bg-white shadow-card">
-            <table className="w-full min-w-[640px] text-left text-sm">
-              <thead>
-                <tr className="border-b border-blue-100 bg-blue-50 text-xs uppercase text-blue-700">
-                  <th className="px-4 py-3">Order</th>
-                  <th className="px-4 py-3">Customer</th>
-                  <th className="px-4 py-3">Package</th>
-                  <th className="px-4 py-3">Total</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-blue-100">
-                {orders.map((o) => (
-                  <tr key={o.id}>
-                    <td className="px-4 py-3 font-semibold text-slate-900">{o.id}</td>
-                    <td className="px-4 py-3 text-xs text-slate-600">{o.customerName}</td>
-                    <td className="px-4 py-3 text-xs text-slate-900">{o.packageName}</td>
-                    <td className="px-4 py-3 font-semibold text-blue-700">
-                      {formatINR(o.totalPaise)}
-                    </td>
-                    <td className="px-4 py-3 text-xs uppercase">
-                      <StatusBadge status={o.status} />
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      {isOwner && o.status === 'paid' && (
-                        <button
-                          type="button"
-                          onClick={() => handleRefund(o.id)}
-                          className="text-xs font-medium text-red-600 hover:underline"
-                        >
-                          Refund
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <RecentOrdersSection
+            orders={orders}
+            invoices={invoices}
+            limitCount={50}
+            title="Orders & Invoices"
+            subtitle="Checkout orders and custom client invoices"
+            isOwner={isOwner}
+            onOpenInvoices={() => selectTab('invoices')}
+            onEditInvoice={(inv) => {
+              setInvoiceToEdit(inv);
+              selectTab('invoices');
+            }}
+            onDownloadInvoice={handleDownloadInvoicePdf}
+            onRefundOrder={handleRefund}
+          />
         </div>
       )}
 
@@ -1676,6 +2002,9 @@ export default function AdminDashboardPage() {
                   users={users}
                   prefillClient={prefillInvoiceClient}
                   onClearPrefill={() => setPrefillInvoiceClient(null)}
+                  editInvoice={invoiceToEdit}
+                  onClearEditInvoice={() => setInvoiceToEdit(null)}
+                  onRefresh={refreshAnalytics}
                   canManage={canManage}
                 />
               )}

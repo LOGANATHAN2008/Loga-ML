@@ -22,6 +22,7 @@ import {
   patchUserActive,
   postAdminChatReply,
   postAdminInvoice,
+  postAdminProject,
   postAssignDeveloper,
   postGenerateBookingMeet,
   postOrderRefund,
@@ -152,10 +153,40 @@ router.get('/users', ANY_ADMIN, getAdminUsers);
 router.post('/users/:uid/role', OWNER_ONLY, validateBody(roleSchema), postUserRole);
 router.patch('/users/:uid/active', MANAGER_OR_OWNER, validateBody(activeSchema), patchUserActive);
 
+const createProjectSchema = z.object({
+  title: z.string().trim().min(2, 'Project title is required').max(150),
+  description: z.string().trim().max(2000).optional().default(''),
+  customerName: z.string().trim().min(2, 'Customer name is required').max(150),
+  customerEmail: z.string().trim().max(255).optional().default(''),
+  customerPhone: z.string().trim().max(32).optional().default(''),
+  customerCompany: z.string().trim().max(150).optional().default(''),
+  customerId: z.string().trim().max(128).optional().nullable(),
+  developerId: z.string().trim().max(128).optional().nullable(),
+  orderCode: z.string().trim().max(80).optional().default(''),
+  packageName: z.string().trim().max(120).optional().default('Custom Website'),
+  stage: z
+    .enum([
+      'booking_confirmed',
+      'requirements_approved',
+      'development_started',
+      'testing',
+      'completed',
+    ])
+    .optional()
+    .default('booking_confirmed'),
+  progress: z.number().int().min(0).max(100).optional(),
+  deliveryDays: z.number().int().min(1).max(365).optional().default(7),
+  dueDate: z.string().trim().max(64).optional().nullable(),
+  liveUrl: z.string().trim().max(500).optional().default(''),
+  paymentStatus: z.enum(['paid', 'pending', 'partial']).optional().default('paid'),
+});
+
 // Projects
 router.get('/projects', ANY_ADMIN, getAdminCollection('projects', 'startDate', 'desc'));
+router.post('/projects', MANAGER_OR_OWNER, validateBody(createProjectSchema), postAdminProject);
 router.post('/projects/:projectId/assign', MANAGER_OR_OWNER, validateBody(assignDevSchema), postAssignDeveloper);
 router.patch('/projects/:projectId/approve', MANAGER_OR_OWNER, patchApproveRequirements);
+router.delete('/projects/:projectId', MANAGER_OR_OWNER, deleteAdminDoc('projects'));
 
 const invoiceItemSchema = z.object({
   title: z.string().trim().min(1).max(120),

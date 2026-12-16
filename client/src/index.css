@@ -592,6 +592,122 @@
     0 6px 20px rgba(37, 99, 235, 0.05);
 }
 
+/* ============================================================================
+   DEVELOPER WORKSPACE THEME: Dark IDE Studio ([data-dev-shell])
+   ============================================================================ */
+[data-dev-shell='true'] {
+  --dev-accent: 6 182 212;
+  --dev-accent-2: 59 130 246;
+  --color-bg: 7 11 20;
+  --color-surface: 13 19 34;
+  --color-surface2: 20 30 51;
+  --color-primary: 6 182 212;
+  --color-primary-light: 56 189 248;
+  --color-primary-dark: 8 145 178;
+  --color-text: 241 245 249;
+  --color-muted: 148 163 184;
+  --color-border: 30 41 59;
+  background:
+    radial-gradient(circle at 12% 8%, rgb(var(--dev-accent) / 0.14), transparent 36%),
+    radial-gradient(circle at 88% 14%, rgb(var(--dev-accent-2) / 0.12), transparent 34%),
+    linear-gradient(180deg, #070b14 0%, #09101d 55%, #070b14 100%) !important;
+  color: #f1f5f9 !important;
+}
+
+[data-dev-shell='true'][data-dev-accent='emerald'] {
+  --dev-accent: 16 185 129;
+  --dev-accent-2: 20 184 166;
+  --color-primary: 16 185 129;
+  --color-primary-light: 52 211 153;
+  --color-primary-dark: 5 150 105;
+}
+
+[data-dev-shell='true'][data-dev-accent='violet'] {
+  --dev-accent: 139 92 246;
+  --dev-accent-2: 236 72 153;
+  --color-primary: 139 92 246;
+  --color-primary-light: 167 139 250;
+  --color-primary-dark: 124 58 237;
+}
+
+[data-dev-shell='true'][data-dev-accent='emerald'] .text-cyan-400,
+[data-dev-shell='true'][data-dev-accent='emerald'] .text-cyan-300 {
+  color: #34d399 !important;
+}
+
+[data-dev-shell='true'][data-dev-accent='emerald'] .bg-cyan-500\/15,
+[data-dev-shell='true'][data-dev-accent='emerald'] .bg-cyan-500\/20,
+[data-dev-shell='true'][data-dev-accent='emerald'] .bg-cyan-500\/10 {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+}
+
+[data-dev-shell='true'][data-dev-accent='emerald'] .border-cyan-500\/30,
+[data-dev-shell='true'][data-dev-accent='emerald'] .border-cyan-500\/40,
+[data-dev-shell='true'][data-dev-accent='emerald'] .border-cyan-400\/40 {
+  border-color: rgba(16, 185, 129, 0.42) !important;
+}
+
+[data-dev-shell='true'][data-dev-accent='violet'] .text-cyan-400,
+[data-dev-shell='true'][data-dev-accent='violet'] .text-cyan-300 {
+  color: #a78bfa !important;
+}
+
+[data-dev-shell='true'][data-dev-accent='violet'] .bg-cyan-500\/15,
+[data-dev-shell='true'][data-dev-accent='violet'] .bg-cyan-500\/20,
+[data-dev-shell='true'][data-dev-accent='violet'] .bg-cyan-500\/10 {
+  background-color: rgba(139, 92, 246, 0.18) !important;
+}
+
+[data-dev-shell='true'][data-dev-accent='violet'] .border-cyan-500\/30,
+[data-dev-shell='true'][data-dev-accent='violet'] .border-cyan-500\/40,
+[data-dev-shell='true'][data-dev-accent='violet'] .border-cyan-400\/40 {
+  border-color: rgba(139, 92, 246, 0.45) !important;
+}
+
+[data-dev-shell='true'] h1,
+[data-dev-shell='true'] h2,
+[data-dev-shell='true'] h3,
+[data-dev-shell='true'] h4 {
+  color: #f8fafc;
+}
+
+[data-dev-shell='true'] .dev-card {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(11, 17, 32, 0.96) 100%);
+  border: 1px solid rgba(51, 65, 85, 0.85);
+  box-shadow:
+    0 16px 38px rgba(2, 6, 23, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+[data-dev-shell='true'] .dev-card-active {
+  border-color: rgb(var(--dev-accent) / 0.7);
+  box-shadow:
+    0 0 0 1px rgb(var(--dev-accent) / 0.35),
+    0 14px 34px rgb(var(--dev-accent) / 0.14);
+}
+
+[data-dev-shell='true'] .dev-btn-primary {
+  background: linear-gradient(135deg, rgb(var(--dev-accent)) 0%, rgb(var(--dev-accent-2)) 100%);
+  color: #04101a;
+  font-weight: 700;
+  box-shadow:
+    0 8px 22px rgb(var(--dev-accent) / 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+[data-dev-shell='true'] .dev-btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+[data-dev-shell='true'] .dev-dock {
+  background: linear-gradient(155deg, rgba(15, 23, 42, 0.92) 0%, rgba(7, 11, 20, 0.94) 100%);
+  border: 1px solid rgb(var(--dev-accent) / 0.35);
+  box-shadow:
+    0 18px 40px rgba(2, 6, 23, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(18px);
+}
+
 @keyframes marquee-scroll {
   0% {
     transform: translateX(0);

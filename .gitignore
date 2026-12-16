@@ -32,3 +32,5 @@ serviceAccountKey.json
 npm-debug.log*
 .DS_Store
 Thumbs.db
+server/uploads/
+.vercel/

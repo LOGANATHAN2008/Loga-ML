@@ -20,6 +20,25 @@ const STAGES = [
   { key: 'completed', label: 'Completed' },
 ];
 
+function resolveRevisionLimit(revisionsSetting, project) {
+  if (typeof revisionsSetting === 'number' && Number.isFinite(revisionsSetting)) {
+    return revisionsSetting;
+  }
+  if (revisionsSetting && typeof revisionsSetting === 'object') {
+    const slugHint = String(project?.packageSlug || project?.packageName || '').toLowerCase();
+    const matchedKey = ['e-commerce', 'premium', 'standard', 'basic'].find((k) =>
+      slugHint.includes(k)
+    );
+    const val = matchedKey
+      ? revisionsSetting[matchedKey]
+      : revisionsSetting.standard ??
+        Object.values(revisionsSetting).find((v) => typeof v === 'number');
+    const parsed = Number(val);
+    if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  }
+  return 3;
+}
+
 export default function ProjectTrackingPage() {
   const { id } = useParams();
   const { firebaseUser, profile, getToken } = useAuth();
@@ -67,6 +86,10 @@ export default function ProjectTrackingPage() {
   };
 
   const handleDownloadFile = async (file) => {
+    if (file?.storageMode === 'external' && file?.url) {
+      window.open(file.url, '_blank', 'noopener,noreferrer');
+      return;
+    }
     try {
       const token = await getToken();
       const res = await getPrivateFileDownloadUrl(id, file.id, token);
@@ -132,6 +155,8 @@ export default function ProjectTrackingPage() {
   const circumference = 2 * Math.PI * radius;
   const dashOffset = circumference - (pct / 100) * circumference;
 
+  const maxRevisions = resolveRevisionLimit(legalSettings?.revisionsPerPackage, project);
+
   return (
     <DashboardLayout title={project.title}>
       {/* Top Progress + Meta */}
@@ -143,6 +168,9 @@ export default function ProjectTrackingPage() {
                 Order {project.orderCode} • {project.packageName}
               </span>
               <h2 className="font-heading text-xl font-bold text-slate-900 mt-1">{project.title}</h2>
+              {project.description && (
+                <p className="mt-1 text-xs text-slate-600">{project.description}</p>
+              )}
             </div>
             <span className="badge-popular uppercase">{project.paymentStatus || 'paid'}</span>
           </div>
@@ -324,7 +352,7 @@ export default function ProjectTrackingPage() {
             <h2 className="font-heading text-lg font-bold">Request Project Revision</h2>
           </div>
           <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-            Used: {project.revisionsUsed || 0} / {legalSettings?.revisionsPerPackage ?? 3}
+            Used: {project.revisionsUsed || 0} / {maxRevisions}
           </span>
         </div>
         <p className="text-xs text-slate-600 mb-3">

@@ -9,7 +9,8 @@ import { formatIST } from '../../utils/format';
 import { startVoiceRecording } from '../../utils/voiceRecorder';
 import LinkifiedText from './LinkifiedText';
 
-export default function ProjectChat({ projectId }) {
+export default function ProjectChat({ projectId, theme = 'light' }) {
+  const isDark = theme === 'dark';
   const { firebaseUser, profile } = useAuth();
   const [messageLimit, setMessageLimit] = useState(50);
   const [body, setBody] = useState('');
@@ -50,7 +51,7 @@ export default function ProjectChat({ projectId }) {
       await addDoc(collection(db, 'projects', projectId, 'messages'), {
         senderId: firebaseUser.uid,
         senderName: profile?.name || firebaseUser.displayName || firebaseUser.email,
-        body: '',
+        body: 'Voice note',
         audioUrl,
         createdAt: serverTimestamp(),
       });
@@ -116,14 +117,32 @@ export default function ProjectChat({ projectId }) {
   };
 
   return (
-    <div className="rounded-card border border-blue-200 bg-white p-5 shadow-card flex flex-col h-[420px]">
-      <div className="flex items-center justify-between border-b border-blue-100 pb-3 mb-3">
-        <h3 className="font-heading text-base font-semibold text-slate-900">Project Chat</h3>
+    <div
+      className={`rounded-card border p-5 flex flex-col h-[420px] ${
+        isDark
+          ? 'dev-card border-slate-800 text-slate-100'
+          : 'border-blue-200 bg-white shadow-card text-slate-900'
+      }`}
+    >
+      <div
+        className={`flex items-center justify-between border-b pb-3 mb-3 ${
+          isDark ? 'border-slate-800' : 'border-blue-100'
+        }`}
+      >
+        <h3
+          className={`font-heading text-base font-semibold ${
+            isDark ? 'text-slate-100' : 'text-slate-900'
+          }`}
+        >
+          Project Chat
+        </h3>
         {messages.length >= messageLimit && (
           <button
             type="button"
             onClick={() => setMessageLimit((n) => n + 50)}
-            className="text-xs font-medium text-blue-600 hover:underline"
+            className={`text-xs font-medium hover:underline ${
+              isDark ? 'text-cyan-400' : 'text-blue-600'
+            }`}
           >
             Load older
           </button>
@@ -132,9 +151,11 @@ export default function ProjectChat({ projectId }) {
 
       <div className="flex-1 overflow-y-auto space-y-3 pr-1">
         {loading ? (
-          <p className="text-xs text-slate-500">Loading messages...</p>
+          <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+            Loading messages...
+          </p>
         ) : messages.length === 0 ? (
-          <p className="py-10 text-center text-xs text-slate-500">
+          <p className={`py-10 text-center text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
             No messages yet. Say hello to start collaborating!
           </p>
         ) : (
@@ -142,16 +163,23 @@ export default function ProjectChat({ projectId }) {
             const isMine = msg.senderId === firebaseUser?.uid;
             return (
               <div key={msg.id} className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}>
-                <span className="text-[11px] text-slate-500 mb-1">
+                <span className={`text-[11px] mb-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                   {msg.senderName} • {msg.createdAt ? formatIST(msg.createdAt) : 'Sending...'}
                 </span>
                 <div
-                  className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${isMine
-                      ? 'bg-blue-600 text-white font-medium'
-                      : 'border border-blue-100 bg-blue-50 text-slate-900'
-                    }`}
+                  className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${
+                    isDark
+                      ? isMine
+                        ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-semibold'
+                        : 'border border-slate-700 bg-slate-900/90 text-slate-100'
+                      : isMine
+                        ? 'bg-blue-600 text-white font-medium'
+                        : 'border border-blue-100 bg-blue-50 text-slate-900'
+                  }`}
                 >
-                  {msg.body && <LinkifiedText text={msg.body} onBlueBubble={isMine} />}
+                  {msg.body && (
+                    <LinkifiedText text={msg.body} onBlueBubble={!isDark && isMine} />
+                  )}
                   {msg.audioUrl && (
                     <audio controls src={msg.audioUrl} className="mt-1 h-8 max-w-[220px]" />
                   )}
@@ -163,15 +191,23 @@ export default function ProjectChat({ projectId }) {
         <div ref={endRef} />
       </div>
 
-      <form onSubmit={handleSend} className="mt-3 flex gap-2 border-t border-blue-100 pt-3">
+      <form
+        onSubmit={handleSend}
+        className={`mt-3 flex gap-2 border-t pt-3 ${
+          isDark ? 'border-slate-800' : 'border-blue-100'
+        }`}
+      >
         <button
           type="button"
           onClick={handleToggleVoice}
           title={recording ? 'Stop & send voice note' : 'Record voice message'}
-          className={`flex min-h-[44px] shrink-0 items-center justify-center gap-1 rounded-btn px-3 text-xs font-semibold ${recording
+          className={`flex min-h-[44px] shrink-0 items-center justify-center gap-1 rounded-btn px-3 text-xs font-semibold ${
+            recording
               ? 'bg-red-600 text-white animate-pulse'
-              : 'border border-blue-200 bg-slate-50 text-slate-700 hover:bg-blue-50'
-            }`}
+              : isDark
+                ? 'border border-slate-700 bg-slate-900 text-slate-200 hover:border-cyan-500/60 hover:bg-slate-800'
+                : 'border border-blue-200 bg-slate-50 text-slate-700 hover:bg-blue-50'
+          }`}
         >
           {recording ? <Square size={14} /> : <Mic size={16} />}
           {recording && <span>{recordSeconds}s</span>}
@@ -186,13 +222,17 @@ export default function ProjectChat({ projectId }) {
           value={body}
           onChange={(e) => setBody(e.target.value)}
           placeholder="Write a message..."
-          className="min-h-[44px] flex-1 rounded-btn border border-blue-200 bg-slate-50 px-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none"
+          className={`min-h-[44px] flex-1 rounded-btn border px-4 text-sm focus:outline-none ${
+            isDark
+              ? 'border-slate-700 bg-slate-900/90 text-slate-100 placeholder:text-slate-500 focus:border-cyan-400'
+              : 'border-blue-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white'
+          }`}
         />
         <button
           type="submit"
           disabled={sending || !body.trim()}
           aria-label="Send message"
-          className="btn-gold min-h-[44px] px-4 disabled:opacity-50"
+          className={`${isDark ? 'dev-btn-primary rounded-btn' : 'btn-gold'} inline-flex items-center justify-center min-h-[44px] px-4 disabled:opacity-50`}
         >
           <Send size={17} />
         </button>

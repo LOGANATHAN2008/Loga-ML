@@ -627,7 +627,7 @@ export async function downloadInvoicePdf(orderCode, token) {
   URL.revokeObjectURL(url);
 }
 
-// Cloudinary Signed Uploads & Private File Access
+// Cloudinary Signed Uploads, Direct Fallback & Private File Access
 export function requestUploadSignature(payload, token) {
   return request('/uploads/signature', {
     method: 'POST',
@@ -638,6 +638,23 @@ export function requestUploadSignature(payload, token) {
 
 export function confirmSignedUpload(payload, token) {
   return request('/uploads/confirm', {
+    method: 'POST',
+    token,
+    body: JSON.stringify(payload),
+  });
+}
+
+export function uploadDirectFile(payload, token) {
+  return request('/uploads/direct', {
+    method: 'POST',
+    token,
+    timeoutMs: 30000,
+    body: JSON.stringify(payload),
+  });
+}
+
+export function attachProjectDocumentLink(payload, token) {
+  return request('/uploads/link', {
     method: 'POST',
     token,
     body: JSON.stringify(payload),
@@ -657,7 +674,33 @@ export function deleteProjectFile(projectId, fileId, token) {
   });
 }
 
-// Project Stage Updates (Developer / Admin)
+// Project Management & Stage Updates (Developer / Admin)
+export function fetchDeveloperProjects(scope = 'assigned', token) {
+  const q = new URLSearchParams({ scope });
+  return request(`/projects?${q}`, { token });
+}
+
+export function fetchDeveloperActivities(scope = 'assigned', limit = 20, token) {
+  const q = new URLSearchParams({ scope, limit: String(limit) });
+  return request(`/projects/activities?${q}`, { token });
+}
+
+export function createDeveloperProject(payload, token) {
+  return request('/projects', {
+    method: 'POST',
+    token,
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateProjectDetails(projectId, payload, token) {
+  return request(`/projects/${encodeURIComponent(projectId)}`, {
+    method: 'PATCH',
+    token,
+    body: JSON.stringify(payload),
+  });
+}
+
 export function updateProjectStage(projectId, payload, token) {
   return request(`/projects/${encodeURIComponent(projectId)}/stage`, {
     method: 'PATCH',
@@ -687,6 +730,21 @@ export function toggleUserActive(uid, isActive, token) {
 export function fetchAdminCollection(resource, params, token) {
   const q = new URLSearchParams(params || {});
   return request(`/admin/${resource}?${q}`, { token });
+}
+
+export function createAdminProject(payload, token) {
+  return request('/admin/projects', {
+    method: 'POST',
+    token,
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteAdminProject(projectId, token) {
+  return request(`/admin/projects/${encodeURIComponent(projectId)}`, {
+    method: 'DELETE',
+    token,
+  });
 }
 
 export function assignProjectDeveloper(projectId, developerId, token) {

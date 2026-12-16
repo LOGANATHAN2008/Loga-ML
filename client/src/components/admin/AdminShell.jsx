@@ -28,6 +28,7 @@ import {
   Settings,
   Shield,
   Sparkles,
+  Terminal,
   Users,
   Wallet,
   Wrench,
@@ -635,6 +636,15 @@ export default function AdminShell({
                 <ExternalLink size={14} />
                 <span className="hidden sm:inline">View site</span>
               </a>
+
+              <Link
+                to="/developer"
+                aria-label="Open Developer Workspace"
+                className="hidden sm:inline-flex h-9 sm:min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 text-xs font-semibold text-cyan-300 hover:bg-slate-800"
+              >
+                <Terminal size={13} />
+                <span>Dev Studio</span>
+              </Link>
 
               <button
                 type="button"
